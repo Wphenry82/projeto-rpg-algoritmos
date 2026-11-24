@@ -72,6 +72,78 @@ int main(void) {
 
     printf("Teste 8: Ponteiros nulos - OK\n");
 
+// Novos testes de quantidade de inimigos
+{
+    Fases teste_inimigos;
+
+    fases_inicializar(&teste_inimigos);
+
+    // Teste 9: inimigos da primeira fase
+    assert(fases_quantidade_inimigos(&teste_inimigos) == 5);
+    assert(fases_quantidade_boss(&teste_inimigos) == 0);
+    assert(fases_total_adversarios(&teste_inimigos) == 5);
+
+    printf("Teste 9: Inimigos da fase 1 - OK\n");
+
+    // Teste 10: inimigos da segunda fase
+    fases_avancar(&teste_inimigos);
+
+    assert(fases_quantidade_inimigos(&teste_inimigos) == 6);
+    assert(fases_quantidade_boss(&teste_inimigos) == 0);
+    assert(fases_total_adversarios(&teste_inimigos) == 6);
+
+    printf("Teste 10: Inimigos da fase 2 - OK\n");
+
+    // Teste 11: inimigos da terceira fase
+    fases_avancar(&teste_inimigos);
+
+    assert(fases_quantidade_inimigos(&teste_inimigos) == 7);
+    assert(fases_quantidade_boss(&teste_inimigos) == 0);
+    assert(fases_total_adversarios(&teste_inimigos) == 7);
+
+    printf("Teste 11: Inimigos da fase 3 - OK\n");
+
+    // Teste 12: inimigos da batalha final
+    fases_avancar(&teste_inimigos);
+
+    assert(fases_quantidade_inimigos(&teste_inimigos) == 3);
+    assert(fases_quantidade_boss(&teste_inimigos) == 1);
+    assert(fases_total_adversarios(&teste_inimigos) == 4);
+
+    printf("Teste 12: Inimigos e Boss - OK\n");
+
+    // Teste 13: campanha concluida
+    fases_avancar(&teste_inimigos);
+
+    assert(fases_quantidade_inimigos(&teste_inimigos) == 0);
+    assert(fases_quantidade_boss(&teste_inimigos) == 0);
+    assert(fases_total_adversarios(&teste_inimigos) == 0);
+
+    printf("Teste 13: Ausencia de inimigos apos conclusao - OK\n");
+
+    // Teste 14: reinicio da campanha
+    fases_reiniciar(&teste_inimigos);
+
+    assert(fases_quantidade_inimigos(&teste_inimigos) == 5);
+    assert(fases_quantidade_boss(&teste_inimigos) == 0);
+    assert(fases_total_adversarios(&teste_inimigos) == 5);
+
+    printf("Teste 14: Inimigos apos reinicio - OK\n");
+
+    // Teste 15: ponteiros nulos e fase invalida
+    assert(fases_quantidade_inimigos(NULL) == 0);
+    assert(fases_quantidade_boss(NULL) == 0);
+    assert(fases_total_adversarios(NULL) == 0);
+
+    teste_inimigos.fase_atual = (TipoFase)99;
+
+    assert(fases_quantidade_inimigos(&teste_inimigos) == 0);
+    assert(fases_quantidade_boss(&teste_inimigos) == 0);
+    assert(fases_total_adversarios(&teste_inimigos) == 0);
+
+    printf("Teste 15: Dados invalidos - OK\n");
+}
+
     printf("\nTodos os testes passaram!\n");
 
     return 0;

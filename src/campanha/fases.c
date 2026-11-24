@@ -61,3 +61,40 @@ int fases_finalizadas(const Fases *fases) {
 void fases_reiniciar(Fases *fases) {
     fases_inicializar(fases);
 }
+
+// Retorna a quantidade de inimigos comuns da fase
+int fases_quantidade_inimigos(const Fases *fases) {
+    if (fases == NULL || fases->finalizada)
+        return 0;
+
+    switch (fases->fase_atual) {
+        case FASE_1:
+            return INIMIGOS_FASE_1;
+
+        case FASE_2:
+            return INIMIGOS_FASE_2;
+
+        case FASE_3:
+            return INIMIGOS_FASE_3;
+
+        case FASE_BOSS:
+            return INIMIGOS_FASE_BOSS;
+
+        default:
+            return 0;
+    }
+}
+
+// Retorna a quantidade de chefes da fase
+int fases_quantidade_boss(const Fases *fases) {
+    if (fases_eh_boss(fases))
+        return 1;
+
+    return 0;
+}
+
+// Retorna a quantidade total de adversarios
+int fases_total_adversarios(const Fases *fases) {
+    return fases_quantidade_inimigos(fases) +
+           fases_quantidade_boss(fases);
+}

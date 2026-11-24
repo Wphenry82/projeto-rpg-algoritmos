@@ -5,6 +5,15 @@
 // Quantidade de fases da campanha
 #define TOTAL_FASES 4
 
+// Quantidade de inimigos comuns por fase
+#define INIMIGOS_FASE_1 5
+#define INIMIGOS_FASE_2 6
+#define INIMIGOS_FASE_3 7
+#define INIMIGOS_FASE_BOSS 3
+
+// Quantidade maxima de adversarios em uma batalha
+#define MAX_INIMIGOS 7
+
 // Identificacao das fases
 typedef enum {
     FASE_1 = 1,
@@ -37,5 +46,14 @@ int fases_finalizadas(const Fases *fases);
 
 // Reinicia o progresso das fases
 void fases_reiniciar(Fases *fases);
+
+// Retorna a quantidade de inimigos comuns
+int fases_quantidade_inimigos(const Fases *fases);
+
+// Retorna a quantidade de chefes
+int fases_quantidade_boss(const Fases *fases);
+
+// Retorna o total de adversarios da fase
+int fases_total_adversarios(const Fases *fases);
 
 #endif
