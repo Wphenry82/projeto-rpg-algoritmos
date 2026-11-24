@@ -2,6 +2,10 @@
 #ifndef FILA_H
 #define FILA_H
 
+// Limites do valor aleatorio da iniciativa
+#define INICIATIVA_DADO_MIN 1
+#define INICIATIVA_DADO_MAX 20
+
 // Estrutura que sera definida pelo modulo de personagens
 typedef struct Combatente Combatente;
 
@@ -21,6 +25,18 @@ typedef struct {
 
 // Inicializa uma fila vazia
 void fila_inicializar(Fila *fila);
+
+// Calcula a iniciativa com um valor de dado informado
+int fila_calcular_iniciativa(int velocidade,
+                            int valor_dado);
+
+// Gera uma iniciativa com valor aleatorio
+int fila_sortear_iniciativa(int velocidade);
+
+// Calcula a iniciativa e insere o participante
+int fila_inserir_automatico(Fila *fila,
+                           Combatente *participante,
+                           int velocidade);
 
 // Insere um participante em ordem de iniciativa
 int fila_inserir_iniciativa(Fila *fila,

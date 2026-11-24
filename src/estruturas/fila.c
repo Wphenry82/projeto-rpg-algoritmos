@@ -1,5 +1,6 @@
 
 #include <stdlib.h>
+#include <limits.h>
 #include "fila.h"
 
 // Inicializa os ponteiros e o tamanho da fila
@@ -182,3 +183,81 @@ void fila_liberar(Fila *fila) {
     while (!fila_vazia(fila))
         fila_desenfileirar(fila);
 }
+
+
+// Calcula a iniciativa utilizando velocidade e dado
+int fila_calcular_iniciativa(int velocidade,
+                            int valor_dado) {
+
+    // Valida a velocidade
+    if (velocidade < 0)
+        return -1;
+
+    // Valida o valor do dado
+    if (valor_dado < INICIATIVA_DADO_MIN ||
+        valor_dado > INICIATIVA_DADO_MAX)
+        return -1;
+
+    // Evita estouro de inteiro
+    if (velocidade > INT_MAX - valor_dado)
+        return -1;
+
+    return velocidade + valor_dado;
+}
+
+// Sorteia um valor aleatorio para a iniciativa
+int fila_sortear_iniciativa(int velocidade) {
+    int valor_dado;
+    int intervalo;
+    int limite;
+
+    // Valida a velocidade antes do sorteio
+    if (velocidade < 0 ||
+        velocidade > INT_MAX - INICIATIVA_DADO_MAX)
+        return -1;
+
+    intervalo = INICIATIVA_DADO_MAX -
+                INICIATIVA_DADO_MIN + 1;
+
+    // Evita o vies causado pelo operador modulo
+    limite = RAND_MAX - (RAND_MAX % intervalo);
+
+    do {
+        valor_dado = rand();
+    } while (valor_dado >= limite);
+
+    valor_dado = (valor_dado % intervalo) +
+                 INICIATIVA_DADO_MIN;
+
+    return fila_calcular_iniciativa(
+        velocidade,
+        valor_dado
+    );
+}
+
+// Calcula a iniciativa e insere o combatente
+int fila_inserir_automatico(Fila *fila,
+                           Combatente *participante,
+                           int velocidade) {
+
+    int iniciativa;
+
+    // Valida os ponteiros
+    if (fila == NULL || participante == NULL)
+        return 0;
+
+    // Calcula a iniciativa do participante
+    iniciativa = fila_sortear_iniciativa(velocidade);
+
+    // Verifica se ocorreu algum erro
+    if (iniciativa < 0)
+        return 0;
+
+    // Reutiliza a insercao ordenada existente
+    return fila_inserir_iniciativa(
+        fila,
+        participante,
+        iniciativa
+    );
+}
+
