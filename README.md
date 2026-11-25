@@ -1,86 +1,198 @@
-# ⚔️ RPG de Batalha por Turnos
 
-Projeto acadêmico desenvolvido em linguagem C, utilizando a biblioteca **Raylib** para criação de uma interface gráfica. O jogo consiste em um RPG de fantasia medieval com batalhas por turnos, gerenciamento de personagens, inventário e progressão.
+# Módulos de fila de iniciativa, campanha e salvamento (Henry)
 
-## 🎮 Sobre o projeto
+Parte do Grupo 3 – RPG de batalha por turnos.
 
-O jogador controlará uma equipe de seis personagens, podendo escolher entre sete classes diferentes. Cada personagem possuirá atributos próprios que influenciarão seu desempenho durante os combates.
+## Responsabilidade
 
-A campanha será dividida em três fases, com diferentes grupos de monstros e uma batalha final contra um chefe (Boss).
+Conforme a divisão atual das responsabilidades do grupo, referente à seção 7.4 da RevBib3:
 
-As batalhas funcionarão por turnos, com a ordem de iniciativa definida inicialmente pela velocidade dos participantes.
+- `fila.h` / `fila.c` — fila de iniciativa, ordenação inicial e rotação dos turnos dos combatentes
+- `fases.h` / `fases.c` — progressão das fases e controle da quantidade de inimigos
+- `campanha.h` / `campanha.c` — gerenciamento de vitórias, derrotas, tentativas e reinicialização da campanha
+- `save.h` / `save.c` — salvamento, carregamento e validação do progresso da campanha
+- `recompensas.h` / `recompensas.c` — sorteio de recompensas influenciado pelo atributo Sorte
 
-## 🛡️ Classes disponíveis
+## Funcionalidades implementadas
 
-O jogador poderá escolher entre sete classes:
+- Fila simplesmente encadeada com controle de início, fim e tamanho.
+- Cálculo automático da iniciativa utilizando Velocidade e um valor aleatório de 1 a 20.
+- Ordenação inicial decrescente por iniciativa.
+- Rotação dos turnos seguindo o princípio FIFO.
+- Remoção de combatentes derrotados.
+- Controle das três fases principais e da fase final do Boss.
+- Cinco inimigos na primeira fase, seis na segunda e sete na terceira.
+- Boss acompanhado de três inimigos na fase final.
+- Controle de três tentativas por campanha.
+- Reinicialização automática após a terceira derrota.
+- Salvamento e carregamento do progresso em arquivo binário.
+- Validação da versão, formato e consistência dos dados salvos.
+- Sorteio de poções, equipamentos, armas comuns e armas lendárias.
 
-- **Tank:** personagem especializado em resistir a danos.
-- **Cavaleiro:** combatente focado em ataque e defesa.
-- **Healer:** responsável pela cura e recuperação da equipe.
-- **Arqueiro:** especialista em ataques à distância.
-- **Mago:** utiliza magia e habilidades que consomem mana.
-- **Suporte:** auxilia os aliados por meio de habilidades de apoio.
-- **Assassino:** especializado em ataques rápidos e críticos.
+## O que **não** foi alterado
 
-## 📊 Atributos dos personagens
+Os módulos dos outros integrantes permanecem intactos:
 
-Cada personagem possuirá os seguintes atributos:
+- Personagens e atributos.
+- Inimigos e regras de combate.
+- Inventário.
+- Pilha de efeitos temporários.
+- Sistema de desfazer ações.
+- Histórico, log e replay.
+- Interface gráfica e `main.c`.
 
-- **HP (Health Points):** pontos de vida.
-- **MP (Mana Points):** pontos de mana.
-- **Ataque:** determina o potencial de dano causado.
-- **Defesa:** reduz o dano recebido.
-- **Velocidade:** influencia a ordem de iniciativa.
-- **Inteligência:** influencia habilidades mágicas.
-- **Sorte:** influencia acontecimentos aleatórios durante as batalhas.
+A `fila.h` declara apenas `typedef struct Combatente Combatente;`, permitindo a integração com a definição completa de `struct Combatente` presente no módulo de combate.
 
-## ⚔️ Sistema de batalha
+## Integração futura
 
-Durante seu turno, o jogador poderá realizar diferentes ações:
+- Integrar a fila de iniciativa com a estrutura definitiva de `Combatente`.
+- Utilizar os atributos reais de Velocidade e Sorte dos personagens.
+- Integrar a quantidade de inimigos de cada fase com o módulo responsável pela criação dos inimigos.
+- Conectar os resultados das batalhas ao gerenciamento da campanha.
+- Integrar as recompensas ao inventário dos personagens.
+- Implementar o desbloqueio de habilidades durante a progressão.
+- Expandir o salvamento para preservar personagens, atributos, habilidades, inventários, equipamentos e efeitos temporários.
+- Integrar os módulos à interface gráfica desenvolvida com Raylib.
+- Realizar testes de integração com os demais módulos.
 
-- Atacar inimigos.
-- Defender-se.
-- Utilizar habilidades.
-- Consumir itens do inventário.
+O intervalo aleatório da iniciativa (D20), a escala do atributo Sorte e as probabilidades das recompensas são provisórios e poderão ser ajustados conforme o balanceamento definido pelo grupo.
 
-Ao vencer uma fase, a equipe receberá recompensas, como pontos para distribuir nos atributos, equipamentos e novas habilidades.
+## Como compilar os testes isolados
 
-A campanha contará com três tentativas. Após três derrotas, a campanha será reiniciada.
+Os testes não precisam de Raylib nem dos módulos dos outros integrantes.
 
-## 🧩 Estruturas de dados
+### GCC
 
-O projeto utilizará três estruturas de dados principais, implementadas em linguagem C:
+Fila de iniciativa:
 
-| Estrutura | Aplicação |
-|---|---|
-| Fila | Controlar a ordem de iniciativa dos personagens e inimigos. |
-| Lista encadeada ordenada | Organizar os itens do inventário alfabeticamente. |
-| Pilha | Armazenar e controlar os efeitos temporários dos personagens. |
+```bash
+gcc -Wall -Wextra -Werror src/estruturas/fila.c testes/teste_fila.c -o teste_fila
+```
 
-Também será utilizada uma pilha adicional para armazenar os estados anteriores da batalha, permitindo desfazer o último turno.
+Gerenciamento de fases:
 
-## 💾 Sistemas adicionais
+```bash
+gcc -Wall -Wextra -Werror src/campanha/fases.c testes/teste_fases.c -o teste_fases
+```
 
-- **Salvar e carregar:** permite armazenar e recuperar o progresso da campanha.
-- **Log:** registra as ações realizadas durante os combates.
-- **Replay:** permite reproduzir as ações registradas no histórico.
-- **Aleatoriedade:** utilização de números aleatórios para determinar determinados valores e acontecimentos durante as partidas.
-- **Desfazer turno:** permite recuperar o estado anterior da batalha.
+Gerenciamento da campanha:
 
-## 🛠️ Tecnologias utilizadas
+```bash
+gcc -Wall -Wextra -Werror src/campanha/fases.c src/campanha/campanha.c testes/teste_campanha.c -o teste_campanha
+```
 
-- Linguagem C
-- Biblioteca Raylib
-- Git e GitHub
+Salvamento e carregamento:
 
-## 📁 Organização do projeto
+```bash
+gcc -Wall -Wextra -Werror src/campanha/fases.c src/campanha/campanha.c src/savegame/save.c testes/teste_save.c -o teste_save
+```
 
-O código será organizado em módulos, separando as responsabilidades de cada funcionalidade para facilitar o desenvolvimento, a manutenção e o trabalho em equipe.
+Sistema de recompensas:
 
-## 👥 Equipe
+```bash
+gcc -Wall -Wextra -Werror src/campanha/recompensas.c testes/teste_recompensas.c -o teste_recompensas
+```
 
-Projeto acadêmico desenvolvido em grupo para a disciplina de Algoritmos.
+### MSVC (Windows)
 
-## 📌 Status do projeto
+Fila de iniciativa:
 
-🚧 Em desenvolvimento.
+```cmd
+cl /nologo /W4 /WX /TC src\estruturas\fila.c testes\teste_fila.c /Fe:teste_fila.exe
+```
+
+Gerenciamento de fases:
+
+```cmd
+cl /nologo /W4 /WX /TC src\campanha\fases.c testes\teste_fases.c /Fe:teste_fases.exe
+```
+
+Gerenciamento da campanha:
+
+```cmd
+cl /nologo /W4 /WX /TC src\campanha\fases.c src\campanha\campanha.c testes\teste_campanha.c /Fe:teste_campanha.exe
+```
+
+Salvamento e carregamento:
+
+```cmd
+cl /nologo /W4 /WX /TC src\campanha\fases.c src\campanha\campanha.c src\savegame\save.c testes\teste_save.c /Fe:teste_save.exe
+```
+
+Sistema de recompensas:
+
+```cmd
+cl /nologo /W4 /WX /TC src\campanha\recompensas.c testes\teste_recompensas.c /Fe:teste_recompensas.exe
+```
+
+Após a compilação, execute o programa de teste correspondente.
+
+## Testes unitários
+
+| **Módulo** | **Testes aprovados** |
+| --- | ---: |
+| Fila de iniciativa | 20/20 |
+| Gerenciamento de fases | 15/15 |
+| Gerenciamento da campanha | 11/11 |
+| Salvamento e carregamento | 15/15 |
+| Sistema de recompensas | 15/15 |
+| **Total** | **76/76** |
+
+Todos os testes foram executados com MSVC, utilizando `/W4` e `/WX`, sem erros ou warnings.
+
+Além dos testes convencionais, foram verificadas:
+
+- 40.400 combinações determinísticas de recompensas.
+- 10.000 sorteios pseudoaleatórios de recompensas.
+- 10.000 sorteios pseudoaleatórios de iniciativa.
+- Operações com ponteiros nulos.
+- Proteção contra estouro de inteiros.
+- Arquivos de salvamento inválidos, incompletos e corrompidos.
+- Liberação da memória alocada pela fila.
+
+Os comandos para GCC foram disponibilizados para portabilidade, mas ainda não foram executados neste ambiente.
+
+## Arquivos
+
+| **Arquivo** | **Função** |
+| --- | --- |
+| fila.h/c | Fila encadeada, iniciativa e rotação dos turnos |
+| fases.h/c | Progressão das fases e quantidade de inimigos |
+| campanha.h/c | Vitórias, derrotas, tentativas e reinicialização |
+| save.h/c | Salvamento, carregamento e validação de dados |
+| recompensas.h/c | Probabilidades e sorteio de recompensas |
+| teste_fila.c | Testes unitários da fila de iniciativa |
+| teste_fases.c | Testes unitários das fases |
+| teste_campanha.c | Testes unitários da campanha |
+| teste_save.c | Testes unitários do salvamento |
+| teste_recompensas.c | Testes unitários das recompensas |
+
+## Complexidade algorítmica
+
+| **Operação** | **Complexidade temporal** |
+| --- | --- |
+| Inicialização da fila | O(1) |
+| Inserção ordenada por iniciativa | O(n) |
+| Inserção no final da fila | O(1) |
+| Remoção do primeiro combatente | O(1) |
+| Remoção de combatente específico | O(n) |
+| Liberação da fila | O(n) |
+| Cálculo da iniciativa | O(1) |
+| Sorteio da iniciativa | O(1) esperado |
+| Inserção automática por iniciativa | O(n) esperado |
+| Gerenciamento das fases | O(1) |
+| Gerenciamento da campanha | O(1) |
+| Salvamento básico | O(1) |
+| Carregamento básico | O(1) |
+| Cálculo das probabilidades | O(1) |
+| Sorteio de recompensas | O(1) esperado |
+
+Considera-se `n` como a quantidade de combatentes na fila.
+
+O salvamento atual possui tamanho fixo de 32 bytes. Sua complexidade deverá ser reavaliada após a implementação do salvamento completo.
+
+## Status do desenvolvimento
+
+Os cinco módulos estão implementados e validados isoladamente.
+
+A integração com os demais módulos do RPG permanece pendente.
