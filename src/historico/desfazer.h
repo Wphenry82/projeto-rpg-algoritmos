@@ -5,9 +5,7 @@
     Para guardar estados anteriores da batalha e permitir restaurá-los.
 */
 
-/*
-    Fala configurar com o resto do projeto: Incompleto
-*/
+
 
 /* Estado completo de uma batalha.
    Sua estrutura sera definida durante a integracao. */

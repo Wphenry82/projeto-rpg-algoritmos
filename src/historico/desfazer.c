@@ -5,13 +5,11 @@
     Para guardar estados anteriores da batalha e permitir restaurá-los.
 */
 
-/*
-    Fala configurar com o resto do projeto: Incompleto
-*/
-
 /* Inicializa a pilha de desfazer */
-void desfazer_inicializar(PilhaDesfazer *pilha) {
-    if (pilha == NULL) return;
+void desfazer_inicializar(PilhaDesfazer *pilha)
+{
+    if (pilha == NULL)
+        return;
 
     pilha->topo = NULL;
     pilha->quantidade = 0;
@@ -27,9 +25,10 @@ void desfazer_configurar(
     PilhaDesfazer *pilha,
     DesfazerCopiarEstado copiar,
     DesfazerRestaurarEstado restaurar,
-    DesfazerLiberarEstado liberar
-) {
-    if (pilha == NULL) return;
+    DesfazerLiberarEstado liberar)
+{
+    if (pilha == NULL)
+        return;
 
     pilha->copiar = copiar;
     pilha->restaurar = restaurar;
@@ -37,15 +36,18 @@ void desfazer_configurar(
 }
 
 /* Registra uma copia do estado atual da batalha */
-int desfazer_registrar(
-    PilhaDesfazer *pilha,
-    const EstadoBatalha *estado
-) {
+int desfazer_registrar(PilhaDesfazer *pilha, const EstadoBatalha *estado)
+{
+
     if (pilha == NULL || estado == NULL)
         return 0;
 
-    if (pilha->copiar == NULL || pilha->liberar == NULL)
+    if (pilha->copiar == NULL ||
+        pilha->restaurar == NULL ||
+        pilha->liberar == NULL)
+    {
         return 0;
+    }
 
     /* Cria uma copia independente do estado */
     EstadoBatalha *copia = pilha->copiar(estado);
@@ -56,7 +58,8 @@ int desfazer_registrar(
     /* Cria um novo no para armazenar a copia */
     NoDesfazer *novo = malloc(sizeof(NoDesfazer));
 
-    if (novo == NULL) {
+    if (novo == NULL)
+    {
         pilha->liberar(copia);
         return 0;
     }
@@ -73,8 +76,8 @@ int desfazer_registrar(
 /* Restaura o estado anterior da batalha */
 int desfazer_aplicar(
     PilhaDesfazer *pilha,
-    EstadoBatalha *estado
-) {
+    EstadoBatalha *estado)
+{
     if (pilha == NULL || estado == NULL)
         return 0;
 
@@ -106,7 +109,8 @@ int desfazer_aplicar(
 }
 
 /* Verifica se ainda existem utilizacoes disponiveis */
-int desfazer_pode_usar(PilhaDesfazer *pilha) {
+int desfazer_pode_usar(PilhaDesfazer *pilha)
+{
     if (pilha == NULL)
         return 0;
 
@@ -120,7 +124,8 @@ int desfazer_pode_usar(PilhaDesfazer *pilha) {
 }
 
 /* Verifica se a pilha esta vazia */
-int desfazer_vazio(PilhaDesfazer *pilha) {
+int desfazer_vazio(PilhaDesfazer *pilha)
+{
     if (pilha == NULL || pilha->topo == NULL)
         return 1;
 
@@ -128,12 +133,15 @@ int desfazer_vazio(PilhaDesfazer *pilha) {
 }
 
 /* Libera todos os estados armazenados */
-void desfazer_liberar(PilhaDesfazer *pilha) {
-    if (pilha == NULL) return;
+void desfazer_liberar(PilhaDesfazer *pilha)
+{
+    if (pilha == NULL)
+        return;
 
     NoDesfazer *atual = pilha->topo;
 
-    while (atual != NULL) {
+    while (atual != NULL)
+    {
         NoDesfazer *proximo = atual->prox;
 
         /* Libera a copia do estado, se possivel */

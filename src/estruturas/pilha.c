@@ -15,27 +15,43 @@ void pilha_inicializar(PilhaEfeitos *pilha) {
     pilha->topo = NULL;
 }
 
-// Insere um novo efeito na pilha 
+// Insere um novo efeito no topo da pilha
 int pilha_push(PilhaEfeitos *pilha, const Efeito *efeito) {
-    if (pilha == NULL || efeito == NULL) return 0;
-    if (efeito->duracao <= 0) return 0;
-
-    if (efeito->tipo < VENENO || efeito->tipo > ATORDOAMENTO)
+    if (pilha == NULL || efeito == NULL) {
         return 0;
+    }
 
+    // Verifica se o nome esta preenchido e termina corretamente
+    if (efeito->nome[0] == '\0' ||
+        memchr(efeito->nome, '\0', sizeof(efeito->nome)) == NULL) {
+        return 0;
+    }
+
+    // Verifica se a duracao e o tipo sao validos
+    if (efeito->duracao <= 0 ||
+        efeito->tipo < VENENO ||
+        efeito->tipo > ATORDOAMENTO) {
+        return 0;
+    }
+
+    // Aloca memoria para o novo efeito
     Efeito *novo = malloc(sizeof(Efeito));
 
-    if (novo == NULL) return 0;
+    if (novo == NULL) {
+        return 0;
+    }
 
+    // Copia os dados do efeito recebido
     *novo = *efeito;
 
+    // Insere o novo efeito no topo da pilha
     novo->prox = pilha->topo;
     pilha->topo = novo;
 
     return 1;
 }
 
-// Remove o efeito que esta no topo 
+// Remove o efeito que esta no topo
 int pilha_pop(PilhaEfeitos *pilha, Efeito *efeito) {
     if (pilha == NULL || pilha->topo == NULL)
         return 0;
@@ -62,10 +78,13 @@ Efeito *pilha_topo(PilhaEfeitos *pilha) {
     return pilha->topo;
 }
 
-// Retorna o efeito de maior valor de determinado tipo 
+// Retorna o efeito de maior valor de determinado tipo
 Efeito *pilha_efeito_mais_forte(PilhaEfeitos *pilha, int tipo) {
-    if (pilha == NULL)
+    if (pilha == NULL ||
+        tipo < VENENO ||
+        tipo > ATORDOAMENTO) {
         return NULL;
+    }
 
     Efeito *atual = pilha->topo;
     Efeito *mais_forte = NULL;
@@ -74,7 +93,6 @@ Efeito *pilha_efeito_mais_forte(PilhaEfeitos *pilha, int tipo) {
         if (atual->tipo == tipo) {
             if (mais_forte == NULL ||
                 atual->valor > mais_forte->valor) {
-
                 mais_forte = atual;
             }
         }
@@ -85,9 +103,12 @@ Efeito *pilha_efeito_mais_forte(PilhaEfeitos *pilha, int tipo) {
     return mais_forte;
 }
 
-// Diminui a duracao de TODOS os efeitos em uma rodada 
+
+// Diminui a duracao de todos os efeitos em uma rodada
 void pilha_atualizar(PilhaEfeitos *pilha) {
-    if (pilha == NULL) return;
+    if (pilha == NULL) {
+        return;
+    }
 
     Efeito *atual = pilha->topo;
     Efeito *anterior = NULL;
@@ -95,16 +116,18 @@ void pilha_atualizar(PilhaEfeitos *pilha) {
     while (atual != NULL) {
         atual->duracao--;
 
+        // Remove efeitos cuja duracao terminou
         if (atual->duracao <= 0) {
             Efeito *removido = atual;
 
-            if (anterior == NULL)
+            // Atualiza o ponteiro do elemento anterior
+            if (anterior == NULL) {
                 pilha->topo = atual->prox;
-            else
+            } else {
                 anterior->prox = atual->prox;
+            }
 
             atual = atual->prox;
-
             free(removido);
         } else {
             anterior = atual;
@@ -113,9 +136,12 @@ void pilha_atualizar(PilhaEfeitos *pilha) {
     }
 }
 
+
 // Remove TODOS os efeitos de determinado tipo 
 int pilha_remover_tipo(PilhaEfeitos *pilha, int tipo) {
-    if (pilha == NULL) return 0;
+    if (pilha == NULL || tipo < VENENO || tipo > ATORDOAMENTO) {
+    return 0;
+}
 
     Efeito *atual = pilha->topo;
     Efeito *anterior = NULL;
@@ -145,8 +171,12 @@ int pilha_remover_tipo(PilhaEfeitos *pilha, int tipo) {
 
 // Reduz a duracao de todos os efeitos de determinado tipo 
 int pilha_reduzir_duracao(PilhaEfeitos *pilha, int tipo, int quantidade) {
-    if (pilha == NULL || quantidade <= 0)
+    if (pilha == NULL ||
+        tipo < VENENO ||
+        tipo > ATORDOAMENTO ||
+        quantidade <= 0) {
         return 0;
+    }
 
     Efeito *atual = pilha->topo;
     Efeito *anterior = NULL;
