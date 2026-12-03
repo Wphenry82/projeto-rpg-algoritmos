@@ -1,4 +1,3 @@
-
 #include <stdlib.h>
 #include <limits.h>
 #include "fila.h"
@@ -13,8 +12,7 @@ void fila_inicializar(Fila *fila) {
     fila->tamanho = 0;
 }
 
-// Insere um combatente em ordem decrescente
-// de iniciativa, antes do inicio da batalha
+// Insere um combatente em ordem decrescente de iniciativa, antes do inicio da batalha
 int fila_inserir_iniciativa(Fila *fila,
                            Combatente *participante,
                            int valor_iniciativa) {

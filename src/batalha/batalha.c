@@ -69,7 +69,7 @@ void batalha_encerrar(Batalha *b) {
     b->qtd_inimigos = 0;
 }
 
-EstadoBatalha batalha_verificar_estado(Batalha *b) {
+SituacaoBatalha batalha_verificar_estado(Batalha *b) {
     if (b == NULL) return BATALHA_DERROTA;
 
     if (equipe_todos_derrotados(b->aliados)) {

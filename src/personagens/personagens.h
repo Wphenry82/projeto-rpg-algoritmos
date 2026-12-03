@@ -1,7 +1,7 @@
 #ifndef PERSONAGENS_H
 #define PERSONAGENS_H
 
-#include "../classPerson/classes.h"
+#include "../classesPerson/classes.h"
 #include "../estruturas/fila.h"
 #include "../estruturas/lista.h"
 #include "../estruturas/pilha.h"

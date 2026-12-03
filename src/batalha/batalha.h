@@ -7,20 +7,22 @@
 
 #define MAX_INIMIGOS 6
 
-typedef enum {
+typedef enum
+{
     BATALHA_EM_ANDAMENTO = 0,
     BATALHA_VITORIA,
     BATALHA_DERROTA
-} EstadoBatalha;
+} SituacaoBatalha;
 
-typedef struct {
+typedef struct
+{
     Equipe *aliados;
     Combatente inimigos[MAX_INIMIGOS];
     int qtd_inimigos;
     ListaInventario *inventario;
     Fila ordem_turnos;
     int turno_atual;
-    EstadoBatalha estado;
+    SituacaoBatalha estado;
 } Batalha;
 
 /* Controle da batalha */
@@ -28,7 +30,7 @@ void batalha_iniciar(Batalha *b, Equipe *aliados,
                      const Combatente *inimigos, int qtd_inimigos,
                      ListaInventario *inventario);
 void batalha_encerrar(Batalha *b);
-EstadoBatalha batalha_verificar_estado(Batalha *b);
+SituacaoBatalha batalha_verificar_estado(Batalha *b);
 Combatente *batalha_proximo_turno(Batalha *b);
 void batalha_finalizar_turno(Batalha *b, Combatente *atual);
 
