@@ -1,15 +1,21 @@
 #ifndef DESFAZER_H
 #define DESFAZER_H
 
+#include "../batalha/batalha.h"
 /*
     Para guardar estados anteriores da batalha e permitir restaurá-los.
 */
 
+// Estado completo de uma batalha. 
+typedef struct EstadoBatalha {
+    Batalha batalha;
+    Equipe aliados;
+    ListaInventario inventario;
+} EstadoBatalha;
 
-
-/* Estado completo de uma batalha.
-   Sua estrutura sera definida durante a integracao. */
-typedef struct EstadoBatalha EstadoBatalha;
+EstadoBatalha *estado_batalha_criar_copia(const Batalha *origem);
+int estado_batalha_restaurar(Batalha *destino, const EstadoBatalha *origem);
+void estado_batalha_liberar(EstadoBatalha *estado);
 
 /* No da pilha de estados anteriores */
 typedef struct NoDesfazer {
@@ -19,11 +25,11 @@ typedef struct NoDesfazer {
 
 /* Funcoes que serao fornecidas durante a integracao */
 typedef EstadoBatalha *(*DesfazerCopiarEstado)(
-    const EstadoBatalha *estado
+    const Batalha *batalha
 );
 
 typedef int (*DesfazerRestaurarEstado)(
-    EstadoBatalha *destino,
+    Batalha *destino,
     const EstadoBatalha *origem
 );
 
@@ -55,12 +61,12 @@ void desfazer_configurar(
 /* Registro e restauracao */
 int desfazer_registrar(
     PilhaDesfazer *pilha,
-    const EstadoBatalha *estado
+    const Batalha *estado
 );
 
 int desfazer_aplicar(
     PilhaDesfazer *pilha,
-    EstadoBatalha *estado
+    Batalha *estado
 );
 
 /* Verificacoes */

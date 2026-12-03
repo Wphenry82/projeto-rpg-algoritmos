@@ -2,6 +2,8 @@
 #ifndef FASES_H
 #define FASES_H
 
+#include "../constantes.h"
+
 // Quantidade de fases da campanha
 #define TOTAL_FASES 4
 
@@ -11,8 +13,6 @@
 #define INIMIGOS_FASE_3 7
 #define INIMIGOS_FASE_BOSS 3
 
-// Quantidade maxima de adversarios em uma batalha
-#define MAX_INIMIGOS 7
 
 // Identificacao das fases
 typedef enum {

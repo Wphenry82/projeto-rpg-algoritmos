@@ -1,11 +1,11 @@
 #ifndef BATALHA_H
 #define BATALHA_H
 
+#include "../constantes.h"
 #include "../estruturas/fila.h"
 #include "../estruturas/lista.h"
 #include "../personagens/personagens.h"
 
-#define MAX_INIMIGOS 6
 
 typedef enum
 {
