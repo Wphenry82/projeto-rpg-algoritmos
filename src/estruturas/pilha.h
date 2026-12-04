@@ -5,7 +5,6 @@
     Para Implementar o efeitos temporários dos personagens e inimigos.
 */
 
-
 /* Tipos fixos de efeitos */
 #define VENENO 1
 #define QUEIMADURA 2

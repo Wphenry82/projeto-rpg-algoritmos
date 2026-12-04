@@ -1,4 +1,3 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
@@ -8,6 +7,7 @@
 #include "../personagens/personagens.h"
 #include "../estruturas/lista.h"
 #include "../estruturas/fila.h"
+#include "../estruturas/pilha.h"
 
 int main(void)
 {
@@ -21,6 +21,25 @@ int main(void)
     aliados.membros[0].id = 10;
     aliados.membros[0].vivo = 1;
 
+    /* Inicializa os efeitos temporarios do aliado */
+    Efeito veneno = {
+        .nome = "Veneno",
+        .duracao = 3,
+        .tipo = VENENO,
+        .valor = 10,
+        .prox = NULL};
+
+    Efeito queimadura = {
+        .nome = "Queimadura",
+        .duracao = 2,
+        .tipo = QUEIMADURA,
+        .valor = 15,
+        .prox = NULL};
+
+    pilha_inicializar(&aliados.membros[0].efeitos);
+    assert(pilha_push(&aliados.membros[0].efeitos, &veneno));
+    assert(pilha_push(&aliados.membros[0].efeitos, &queimadura));
+
     /* 2. Inicializa o inventario */
     ListaInventario inventario;
     lista_inicializar(&inventario);
@@ -30,8 +49,7 @@ int main(void)
         .nome = "Pocao de Vida",
         .quantidade = 2,
         .tipo = POCAO,
-        .recupera_hp = 20
-    };
+        .recupera_hp = 20};
 
     assert(lista_inserir(&inventario, &pocao));
 
@@ -65,12 +83,14 @@ int main(void)
         &desfazer,
         estado_batalha_criar_copia,
         estado_batalha_restaurar,
-        estado_batalha_liberar
-    );
+        estado_batalha_liberar);
 
     /* 5. Registra o estado inicial */
     printf("1. Registrando estado inicial...\n");
 
+    assert(desfazer_registrar(&desfazer, &batalha));
+    assert(desfazer_registrar(&desfazer, &batalha));
+    assert(desfazer_registrar(&desfazer, &batalha));
     assert(desfazer_registrar(&desfazer, &batalha));
 
     printf("Estado registrado!\n\n");
@@ -108,27 +128,56 @@ int main(void)
     printf("3. Aplicando desfazer...\n");
 
     assert(desfazer_aplicar(&desfazer, &batalha));
+    assert(desfazer_aplicar(&desfazer, &batalha));
+    assert(desfazer_aplicar(&desfazer, &batalha));
+
+    printf("Tres utilizacoes realizadas!\n");
+
+    /* A quarta tentativa deve ser bloqueada */
+    assert(desfazer_pode_usar(&desfazer) == 0);
+    assert(desfazer_aplicar(&desfazer, &batalha) == 0);
+
+    printf("Quarta utilizacao bloqueada corretamente!\n");
 
     printf("Desfazer aplicado!\n\n");
 
-    /* 8. Verifica os aliados */
-    printf("4. Verificando aliados...\n");
+    /* 8. Verifica os efeitos temporarios */
+    printf("4. Verificando efeitos temporarios...\n");
+
+    Efeito *efeito = pilha_topo(&aliados.membros[0].efeitos);
+
+    assert(efeito != NULL);
+    assert(efeito->tipo == QUEIMADURA);
+    assert(efeito->duracao == 2);
+    assert(efeito->valor == 15);
+
+    efeito = efeito->prox;
+
+    assert(efeito != NULL);
+    assert(efeito->tipo == VENENO);
+    assert(efeito->duracao == 3);
+    assert(efeito->valor == 10);
+
+    printf("Efeitos temporarios restaurados corretamente!\n");
+
+    /* 9. Verifica os aliados */
+    printf("\n5. Verificando aliados...\n");
 
     assert(aliados.membros[0].id == 10);
     assert(aliados.membros[0].vivo == 1);
 
     printf("Aliado restaurado corretamente!\n");
 
-    /* 9. Verifica os inimigos */
-    printf("\n5. Verificando inimigos...\n");
+    /* 10. Verifica os inimigos */
+    printf("\n6. Verificando inimigos...\n");
 
     assert(batalha.inimigos[0].id == 20);
     assert(batalha.inimigos[0].vivo == 1);
 
     printf("Inimigo restaurado corretamente!\n");
 
-    /* 10. Verifica o inventario */
-    printf("\n6. Verificando inventario...\n");
+    /* 11. Verifica o inventario */
+    printf("\n7. Verificando inventario...\n");
 
     Item *item = lista_buscar(
         &inventario,
@@ -140,8 +189,8 @@ int main(void)
     printf("Quantidade de pocoes restaurada: %d\n",
            item->quantidade);
 
-    /* 11. Verifica os dados gerais */
-    printf("\n7. Verificando dados da batalha...\n");
+    /* 12. Verifica os dados gerais */
+    printf("\n8. Verificando dados da batalha...\n");
 
     assert(batalha.turno_atual == 1);
     assert(batalha.estado == BATALHA_EM_ANDAMENTO);
@@ -151,8 +200,8 @@ int main(void)
 
     printf("Estado da batalha restaurado!\n");
 
-    /* 12. Verifica a fila */
-    printf("\n8. Verificando fila de turnos...\n");
+    /* 13. Verifica a fila */
+    printf("\n9. Verificando fila de turnos...\n");
 
     assert(batalha.ordem_turnos.tamanho == 2);
 
@@ -167,15 +216,16 @@ int main(void)
 
     printf("Fila restaurada na ordem correta!\n");
 
-    /* 13. Verifica a pilha de desfazer */
-    printf("\n9. Verificando pilha de desfazer...\n");
+    /* 14. Verifica a pilha de desfazer */
+    printf("\n10. Verificando pilha de desfazer...\n");
 
-    assert(desfazer_vazio(&desfazer));
+    assert(!desfazer_vazio(&desfazer));
     assert(desfazer_pode_usar(&desfazer) == 0);
 
-    printf("Pilha vazia apos utilizar o estado salvo!\n");
+    printf("Limite de tres utilizacoes atingido!\n");
+    printf("Ainda existe um estado salvo na pilha!\n");
 
-    /* 14. Libera a memoria */
+    /* 15. Libera a memoria */
     desfazer_liberar(&desfazer);
     equipe_liberar(&aliados);
     lista_liberar(&inventario);
