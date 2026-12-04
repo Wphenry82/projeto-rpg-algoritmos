@@ -85,4 +85,6 @@ int equipe_todos_derrotados(const Equipe *equipe);
 void equipe_restaurar(Equipe *equipe);
 void equipe_liberar(Equipe *equipe);
 
+const char *personagem_nome_classe(ClassePersonagem classe);
+
 #endif

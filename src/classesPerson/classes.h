@@ -40,6 +40,7 @@ typedef struct {
     int poder;
     TipoHabilidade tipo;
     int alvo_em_area;
+    int pode_autousar;
     int desbloqueada;
     int tipo_efeito;    /* 0 = nenhum; macros de pilha.h */
     int valor_efeito;

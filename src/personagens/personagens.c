@@ -353,3 +353,17 @@ void equipe_liberar(Equipe *equipe)
     }
     equipe->quantidade = 0;
 }
+
+const char *personagem_nome_classe(ClassePersonagem classe)
+{
+    switch (classe)
+    {
+        case CLASSE_TANK:       return "Augusto";
+        case CLASSE_CAVALEIRO:  return "Valentim";
+        case CLASSE_HEALER:     return "Isadora";
+        case CLASSE_ARQUEIRO:   return "Gael";
+        case CLASSE_MAGO:       return "Morgana";
+        case CLASSE_ASSASSINO:  return "Dante";
+        default:                return "Desconhecido";
+    }
+}
