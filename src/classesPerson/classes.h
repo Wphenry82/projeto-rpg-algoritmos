@@ -9,7 +9,6 @@ typedef enum {
     CLASSE_HEALER,
     CLASSE_ARQUEIRO,
     CLASSE_MAGO,
-    CLASSE_SUPORTE,
     CLASSE_ASSASSINO,
     CLASSE_MONSTRO,
     CLASSE_BOSS
@@ -48,9 +47,7 @@ typedef struct {
 } Habilidade;
 
 Atributos classe_atributos_base(ClassePersonagem classe);
-int classe_habilidades_iniciais(ClassePersonagem classe,
-                                Habilidade *destino,
-                                int max_habilidades);
+int classe_habilidades_iniciais(ClassePersonagem classe, Habilidade *destino, int max_habilidades);
 int classe_eh_jogavel(ClassePersonagem classe);
 const char *classe_nome(ClassePersonagem classe);
 

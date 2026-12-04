@@ -6,7 +6,7 @@
 #include "../estruturas/lista.h"
 #include "../estruturas/pilha.h"
 
-#define MAX_EQUIPE 6
+#define MAX_EQUIPE 5
 #define MAX_NOME_PERSONAGEM 50
 
 typedef enum {

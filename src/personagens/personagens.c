@@ -151,9 +151,10 @@ int combatente_sorte(const Combatente *c)
     return (v > 0) ? v : 0;
 }
 
+
 int combatente_alterar_hp(Combatente *c, int delta)
 {
-    if (!combatente_esta_vivo(c) || delta == 0)
+    if (c == NULL || delta == 0 || (!c->vivo && delta < 0))
         return 0;
 
     int antes = c->atributos.hp;
@@ -169,14 +170,17 @@ int combatente_alterar_hp(Combatente *c, int delta)
     else if (novo > max_hp)
     {
         c->atributos.hp = max_hp;
+        c->vivo = 1;
     }
     else
     {
         c->atributos.hp = novo;
+        c->vivo = 1;
     }
 
     return c->atributos.hp - antes;
 }
+
 
 int combatente_alterar_mp(Combatente *c, int delta)
 {

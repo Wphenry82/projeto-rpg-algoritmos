@@ -29,7 +29,6 @@ Atributos classe_atributos_base(ClassePersonagem classe) {
         case CLASSE_HEALER:    return (Atributos){ 95,  95, 110, 110,  8, 10, 12, 22, 14};
         case CLASSE_ARQUEIRO:  return (Atributos){100, 100,  60,  60, 22, 10, 20, 10, 20};
         case CLASSE_MAGO:      return (Atributos){ 85,  85, 130, 130,  8,  8, 13, 25, 12};
-        case CLASSE_SUPORTE:   return (Atributos){100, 100, 100, 100, 10, 12, 18, 18, 18};
         case CLASSE_ASSASSINO: return (Atributos){ 95,  95,  65,  65, 25,  9, 24, 10, 22};
         case CLASSE_BOSS:      return (Atributos){350, 350, 120, 120, 28, 18, 15, 20, 15};
         case CLASSE_MONSTRO:
@@ -74,12 +73,6 @@ int classe_habilidades_iniciais(ClassePersonagem classe,
             add_hab(destino, &qtd, max_habilidades, "Tempestade Ignea", 40, 32, HAB_DANO_MAGICO, 1, 0, QUEIMADURA, 8, 2);
             break;
 
-        case CLASSE_SUPORTE:
-            add_hab(destino, &qtd, max_habilidades, "Inspirar Aliado", 15, 0, HAB_BUFF, 0, 1, FORTALECIMENTO, 8, 3);
-            add_hab(destino, &qtd, max_habilidades, "Maldicao", 15, 0, HAB_DEBUFF, 0, 1, ENFRAQUECIMENTO, 8, 3);
-            add_hab(destino, &qtd, max_habilidades, "Hino da Vitoria", 30, 0, HAB_BUFF, 1, 0, FORTALECIMENTO, 6, 3);
-            break;
-
         case CLASSE_ASSASSINO:
             add_hab(destino, &qtd, max_habilidades, "Ataque Furtivo", 14, 34, HAB_DANO_FISICO, 0, 1, 0, 0, 0);
             add_hab(destino, &qtd, max_habilidades, "Lamina Venenosa", 16, 20, HAB_DANO_FISICO, 0, 1, VENENO, 10, 3);
@@ -111,7 +104,6 @@ const char *classe_nome(ClassePersonagem classe) {
         case CLASSE_HEALER:    return "Healer";
         case CLASSE_ARQUEIRO:  return "Arqueiro";
         case CLASSE_MAGO:      return "Mago";
-        case CLASSE_SUPORTE:   return "Suporte";
         case CLASSE_ASSASSINO: return "Assassino";
         case CLASSE_MONSTRO:   return "Monstro";
         case CLASSE_BOSS:      return "Boss";
