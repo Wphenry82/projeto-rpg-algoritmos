@@ -12,6 +12,7 @@ typedef struct Combatente Combatente;
 typedef struct NoFila {
     Combatente *participante;
     int iniciativa;
+    int valor_dado;
     struct NoFila *prox;
 } NoFila;
 

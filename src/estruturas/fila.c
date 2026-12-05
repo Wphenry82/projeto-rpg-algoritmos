@@ -3,7 +3,8 @@
 #include "fila.h"
 
 // Inicializa os ponteiros e o tamanho da fila
-void fila_inicializar(Fila *fila) {
+void fila_inicializar(Fila *fila)
+{
     if (fila == NULL)
         return;
 
@@ -14,8 +15,9 @@ void fila_inicializar(Fila *fila) {
 
 // Insere um combatente em ordem decrescente de iniciativa, antes do inicio da batalha
 int fila_inserir_iniciativa(Fila *fila,
-                           Combatente *participante,
-                           int valor_iniciativa) {
+                            Combatente *participante,
+                            int valor_iniciativa)
+{
 
     if (fila == NULL || participante == NULL)
         return 0;
@@ -27,28 +29,33 @@ int fila_inserir_iniciativa(Fila *fila,
 
     novo->participante = participante;
     novo->iniciativa = valor_iniciativa;
+    novo->valor_dado = 0;
     novo->prox = NULL;
 
     // Caso a fila esteja vazia
-    if (fila->inicio == NULL) {
+    if (fila->inicio == NULL)
+    {
         fila->inicio = novo;
         fila->fim = novo;
     }
 
     // Caso o novo participante tenha maior iniciativa
     else if (valor_iniciativa >
-             fila->inicio->iniciativa) {
+             fila->inicio->iniciativa)
+    {
 
         novo->prox = fila->inicio;
         fila->inicio = novo;
     }
 
     // Procura a posicao correta para inserir
-    else {
+    else
+    {
         NoFila *atual = fila->inicio;
 
         while (atual->prox != NULL &&
-               atual->prox->iniciativa >= valor_iniciativa) {
+               atual->prox->iniciativa >= valor_iniciativa)
+        {
 
             atual = atual->prox;
         }
@@ -69,7 +76,8 @@ int fila_inserir_iniciativa(Fila *fila,
 // Insere um participante no final da fila
 // Utilizada durante a rotacao dos turnos
 int fila_enfileirar(Fila *fila,
-                   Combatente *participante) {
+                    Combatente *participante)
+{
 
     if (fila == NULL || participante == NULL)
         return 0;
@@ -81,12 +89,16 @@ int fila_enfileirar(Fila *fila,
 
     novo->participante = participante;
     novo->iniciativa = 0;
+    novo->valor_dado = 0;
     novo->prox = NULL;
 
-    if (fila->inicio == NULL) {
+    if (fila->inicio == NULL)
+    {
         fila->inicio = novo;
         fila->fim = novo;
-    } else {
+    }
+    else
+    {
         fila->fim->prox = novo;
         fila->fim = novo;
     }
@@ -97,7 +109,8 @@ int fila_enfileirar(Fila *fila,
 }
 
 // Remove o primeiro participante da fila
-Combatente *fila_desenfileirar(Fila *fila) {
+Combatente *fila_desenfileirar(Fila *fila)
+{
 
     if (fila_vazia(fila))
         return NULL;
@@ -120,7 +133,8 @@ Combatente *fila_desenfileirar(Fila *fila) {
 }
 
 // Consulta o primeiro participante
-Combatente *fila_frente(Fila *fila) {
+Combatente *fila_frente(Fila *fila)
+{
 
     if (fila_vazia(fila))
         return NULL;
@@ -130,7 +144,8 @@ Combatente *fila_frente(Fila *fila) {
 
 // Remove um participante especifico da fila
 int fila_remover(Fila *fila,
-                 Combatente *participante) {
+                 Combatente *participante)
+{
 
     if (fila_vazia(fila) || participante == NULL)
         return 0;
@@ -140,7 +155,8 @@ int fila_remover(Fila *fila,
 
     // Procura o participante
     while (atual != NULL &&
-           atual->participante != participante) {
+           atual->participante != participante)
+    {
 
         anterior = atual;
         atual = atual->prox;
@@ -168,12 +184,14 @@ int fila_remover(Fila *fila,
 }
 
 // Verifica se a fila esta vazia
-int fila_vazia(Fila *fila) {
+int fila_vazia(Fila *fila)
+{
     return fila == NULL || fila->inicio == NULL;
 }
 
 // Libera toda a memoria dos nos da fila
-void fila_liberar(Fila *fila) {
+void fila_liberar(Fila *fila)
+{
 
     if (fila == NULL)
         return;
@@ -182,10 +200,10 @@ void fila_liberar(Fila *fila) {
         fila_desenfileirar(fila);
 }
 
-
 // Calcula a iniciativa utilizando velocidade e dado
 int fila_calcular_iniciativa(int velocidade,
-                            int valor_dado) {
+                             int valor_dado)
+{
 
     // Valida a velocidade
     if (velocidade < 0)
@@ -204,7 +222,8 @@ int fila_calcular_iniciativa(int velocidade,
 }
 
 // Sorteia um valor aleatorio para a iniciativa
-int fila_sortear_iniciativa(int velocidade) {
+int fila_sortear_iniciativa(int velocidade)
+{
     int valor_dado;
     int intervalo;
     int limite;
@@ -220,7 +239,8 @@ int fila_sortear_iniciativa(int velocidade) {
     // Evita o vies causado pelo operador modulo
     limite = RAND_MAX - (RAND_MAX % intervalo);
 
-    do {
+    do
+    {
         valor_dado = rand();
     } while (valor_dado >= limite);
 
@@ -229,8 +249,7 @@ int fila_sortear_iniciativa(int velocidade) {
 
     return fila_calcular_iniciativa(
         velocidade,
-        valor_dado
-    );
+        valor_dado);
 }
 
 // Calcula a iniciativa e insere o combatente
@@ -238,24 +257,52 @@ int fila_inserir_automatico(Fila *fila,
                            Combatente *participante,
                            int velocidade) {
 
+    int valor_dado;
     int iniciativa;
+    int intervalo;
+    int limite;
 
-    // Valida os ponteiros
     if (fila == NULL || participante == NULL)
         return 0;
 
-    // Calcula a iniciativa do participante
-    iniciativa = fila_sortear_iniciativa(velocidade);
+    if (velocidade < 0 ||
+        velocidade > INT_MAX - INICIATIVA_DADO_MAX)
+        return 0;
 
-    // Verifica se ocorreu algum erro
+    intervalo = INICIATIVA_DADO_MAX -
+                INICIATIVA_DADO_MIN + 1;
+
+    limite = RAND_MAX - (RAND_MAX % intervalo);
+
+    do {
+        valor_dado = rand();
+    } while (valor_dado >= limite);
+
+    valor_dado = (valor_dado % intervalo) +
+                 INICIATIVA_DADO_MIN;
+
+    iniciativa = fila_calcular_iniciativa(
+        velocidade,
+        valor_dado
+    );
+
     if (iniciativa < 0)
         return 0;
 
-    // Reutiliza a insercao ordenada existente
-    return fila_inserir_iniciativa(
-        fila,
-        participante,
-        iniciativa
-    );
-}
+    if (!fila_inserir_iniciativa(
+            fila, participante, iniciativa))
+        return 0;
 
+    NoFila *atual = fila->inicio;
+
+    while (atual != NULL) {
+        if (atual->participante == participante) {
+            atual->valor_dado = valor_dado;
+            break;
+        }
+
+        atual = atual->prox;
+    }
+
+    return 1;
+}
