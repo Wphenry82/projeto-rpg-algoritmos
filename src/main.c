@@ -8,6 +8,16 @@
 #include "batalha/batalha.h"
 #include "historico/desfazer.h"
 #include "inimigos/inimigo.h"
+#include "campanha/recompensas.h"
+
+static void limpar_entrada(void)
+{
+    int caractere;
+
+    while ((caractere = getchar()) != '\n' && caractere != EOF)
+    {
+    }
+}
 
 void selecionar_equipe(Equipe *equipe)
 {
@@ -38,9 +48,7 @@ void selecionar_equipe(Equipe *equipe)
         {
             printf("Entrada invalida!\n");
 
-            while (getchar() != '\n')
-            {
-            }
+            limpar_entrada();
 
             continue;
         }
@@ -195,6 +203,170 @@ int preparar_batalha(
     return 1;
 }
 
+void entregar_recompensa(Equipe *equipe, ListaInventario *inventario,
+                         TipoFase fase)
+{
+    if (equipe == NULL || inventario == NULL || equipe->quantidade == 0)
+        return;
+
+    int sorte_total = 0;
+
+    for (int i = 0; i < equipe->quantidade; i++)
+    {
+        sorte_total += combatente_sorte(&equipe->membros[i]);
+    }
+
+    int sorte_media = sorte_total / equipe->quantidade;
+
+    Recompensa recompensa = recompensas_sortear(fase, sorte_media);
+
+    Item item;
+
+    if (!recompensas_criar_item(recompensa.tipo, &item))
+    {
+        printf("\nNao foi possivel criar a recompensa!\n");
+        return;
+    }
+
+    if (!lista_inserir(inventario, &item))
+    {
+        printf("\nNao foi possivel adicionar a recompensa ao inventario!\n");
+        return;
+    }
+
+    printf("\n========== RECOMPENSA ==========\n");
+    printf("Voce recebeu: %s\n", item.nome);
+    printf("Categoria: %s\n", recompensas_nome(recompensa.tipo));
+
+    lista_exibir(inventario);
+}
+
+void menu_equipamentos(Equipe *equipe, ListaInventario *inventario)
+{
+    if (equipe == NULL || inventario == NULL)
+        return;
+
+    int opcao;
+
+    printf("\n========== EQUIPAMENTOS ==========\n");
+
+    printf("\n--- PERSONAGENS ---\n");
+
+    for (int i = 0; i < equipe->quantidade; i++)
+    {
+        printf("%d - %s\n", i + 1, equipe->membros[i].nome);
+    }
+
+    printf("\nEscolha um personagem: ");
+
+    if (scanf("%d", &opcao) != 1)
+    {
+        printf("Entrada invalida!\n");
+
+        limpar_entrada();
+
+        return;
+    }
+
+    if (opcao < 1 || opcao > equipe->quantidade)
+    {
+        printf("Personagem invalido!\n");
+        return;
+    }
+
+    Combatente *personagem = &equipe->membros[opcao - 1];
+
+    printf("\n--- ITENS DISPONIVEIS ---\n");
+
+    NoItem *atual = inventario->inicio;
+    int quantidade = 0;
+
+    while (atual != NULL)
+    {
+        if (atual->item.tipo != POCAO)
+        {
+            quantidade++;
+
+            printf("%d - %s | Quantidade: %d | Tipo: %d\n",
+                   quantidade,
+                   atual->item.nome,
+                   atual->item.quantidade,
+                   atual->item.tipo);
+        }
+
+        atual = atual->prox;
+    }
+
+    if (quantidade == 0)
+    {
+        printf("Nenhum equipamento disponivel!\n");
+        return;
+    }
+
+    printf("\nEscolha um equipamento: ");
+
+    if (scanf("%d", &opcao) != 1)
+    {
+        printf("Entrada invalida!\n");
+
+        limpar_entrada();
+
+        return;
+    }
+
+    if (opcao < 1 || opcao > quantidade)
+    {
+        printf("Equipamento invalido!\n");
+        return;
+    }
+
+    atual = inventario->inicio;
+    int indice = 0;
+
+    while (atual != NULL)
+    {
+        if (atual->item.tipo != POCAO)
+        {
+            indice++;
+
+            if (indice == opcao)
+                break;
+        }
+
+        atual = atual->prox;
+    }
+
+    if (atual == NULL)
+        return;
+
+    Item novo = atual->item;
+    Item anterior;
+    int tinha_anterior = 0;
+
+    char nome_item[50];
+
+    snprintf(nome_item, sizeof(nome_item), "%s", novo.nome);
+
+    if (!combatente_equipar(personagem, &novo,
+                            &anterior, &tinha_anterior))
+    {
+        printf("Nao foi possivel equipar esse item!\n");
+        return;
+    }
+
+    lista_consumir(inventario, nome_item);
+
+    if (tinha_anterior)
+    {
+        if (!lista_inserir(inventario, &anterior))
+        {
+            printf("Aviso: nao foi possivel devolver o equipamento anterior!\n");
+        }
+    }
+
+    printf("\n%s equipou %s!\n", personagem->nome, novo.nome);
+}
+
 void mostrar_habilidades(const Combatente *combatente)
 {
     printf("\n========== HABILIDADES ==========\n");
@@ -225,6 +397,29 @@ void mostrar_habilidades(const Combatente *combatente)
     }
 }
 
+void mostrar_efeitos(const Combatente *combatente)
+{
+    const Efeito *atual = combatente->efeitos.topo;
+
+    if (atual == NULL)
+    {
+        printf("Efeitos: Nenhum\n");
+        return;
+    }
+
+    printf("Efeitos ativos:\n");
+
+    while (atual != NULL)
+    {
+        printf("- %s | Valor: %d | Duracao: %d turnos\n",
+               atual->nome,
+               atual->valor,
+               atual->duracao);
+
+        atual = atual->prox;
+    }
+}
+
 int menu_acoes_combate(void)
 {
     int opcao;
@@ -242,9 +437,7 @@ int menu_acoes_combate(void)
         {
             printf("Entrada invalida!\n");
 
-            while (getchar() != '\n')
-            {
-            }
+            limpar_entrada();
 
             opcao = 0;
         }
@@ -295,9 +488,7 @@ Combatente *selecionar_alvo(Combatente combatentes[], int quantidade)
         {
             printf("Entrada invalida!\n");
 
-            while (getchar() != '\n')
-            {
-            }
+            limpar_entrada();
 
             continue;
         }
@@ -398,9 +589,7 @@ int executar_habilidade_aliado(Batalha *batalha, Combatente *atual)
         {
             printf("Entrada invalida!\n");
 
-            while (getchar() != '\n')
-            {
-            }
+            limpar_entrada();
 
             continue;
         }
@@ -521,9 +710,7 @@ int executar_item_aliado(Batalha *batalha, Combatente *atual)
         {
             printf("Entrada invalida!\n");
 
-            while (getchar() != '\n')
-            {
-            }
+            limpar_entrada();
 
             continue;
         }
@@ -677,6 +864,8 @@ void mostrar_status_batalha(const Batalha *batalha)
                c->atributos.mp,
                c->atributos.mp_max,
                combatente_esta_vivo(c) ? "VIVO" : "DERROTADO");
+
+        mostrar_efeitos(c);
     }
 
     printf("\n--- INIMIGOS ---\n");
@@ -692,6 +881,8 @@ void mostrar_status_batalha(const Batalha *batalha)
                c->atributos.mp,
                c->atributos.mp_max,
                combatente_esta_vivo(c) ? "VIVO" : "DERROTADO");
+
+        mostrar_efeitos(c);
     }
 }
 
@@ -715,16 +906,48 @@ void executar_turnos_batalha(Batalha *batalha)
         printf("           TURNO DE %s\n", atual->nome);
         printf("====================================\n");
 
-        int dano = 0;
+        int dano_veneno = 0;
+        int dano_queimadura = 0;
         int cura = 0;
 
-        batalha_processar_efeitos(atual, &dano, &cura);
+        batalha_processar_efeitos(
+            atual,
+            &dano_veneno,
+            &dano_queimadura,
+            &cura);
 
-        if (dano > 0)
-            printf("%s sofreu %d de dano por efeitos!\n", atual->nome, dano);
+        if (dano_veneno > 0)
+        {
+            printf("%s sofreu %d de dano por Veneno!\n",
+                   atual->nome, dano_veneno);
+        }
+
+        if (dano_queimadura > 0)
+        {
+            printf("%s sofreu %d de dano por Queimadura!\n",
+                   atual->nome, dano_queimadura);
+        }
 
         if (cura > 0)
-            printf("%s recuperou %d de vida!\n", atual->nome, cura);
+        {
+            printf("%s recuperou %d de vida por Regeneracao!\n",
+                   atual->nome, cura);
+        }
+
+        if (dano_veneno > 0 || dano_queimadura > 0 || cura > 0)
+        {
+            printf("HP restante: %d/%d\n",
+                   atual->atributos.hp,
+                   atual->atributos.hp_max);
+        }
+
+        if (!combatente_esta_vivo(atual))
+        {
+            if (dano_queimadura > 0)
+                printf("%s foi derrotado pela Queimadura!\n", atual->nome);
+            else if (dano_veneno > 0)
+                printf("%s foi derrotado pelo Veneno!\n", atual->nome);
+        }
 
         if (batalha_verificar_estado(batalha) == BATALHA_EM_ANDAMENTO &&
             combatente_esta_vivo(atual))
@@ -781,9 +1004,7 @@ int main(void)
         {
             printf("\nEntrada invalida!\n");
 
-            while (getchar() != '\n')
-            {
-            }
+            limpar_entrada();
 
             opcao = 0;
             continue;
@@ -807,6 +1028,17 @@ int main(void)
             for (int i = 0; i < equipe.quantidade; i++)
             {
                 atributos_antes_batalha[i] = equipe.membros[i].atributos;
+            }
+
+            if (campanha_concluida(&campanha))
+            {
+                printf("\n====================================\n");
+                printf("       CAMPANHA CONCLUIDA!\n");
+                printf("====================================\n");
+                printf("Voce ja derrotou o Boss e concluiu a aventura!\n");
+                printf("Obrigado por jogar!\n");
+
+                break;
             }
 
             Batalha batalha;
@@ -866,6 +1098,11 @@ int main(void)
 
             else if (batalha_verificar_estado(&batalha) == BATALHA_VITORIA)
             {
+                TipoFase fase_vencida = (TipoFase)campanha_fase_atual(&campanha);
+
+                entregar_recompensa(&equipe, &inventario, fase_vencida);
+                menu_equipamentos(&equipe, &inventario);
+
                 ResultadoCampanha resultado = campanha_registrar_vitoria(&campanha);
 
                 if (resultado == CAMPANHA_AVANCOU)

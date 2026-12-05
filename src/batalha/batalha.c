@@ -145,7 +145,7 @@ int batalha_ataque_efetivo(Combatente *c)
     if (c == NULL)
         return 0;
 
-    int valor = c->atributos.ataque;
+    int valor = combatente_ataque(c);
     Efeito *buff = pilha_efeito_mais_forte(&c->efeitos, FORTALECIMENTO);
     Efeito *debuff = pilha_efeito_mais_forte(&c->efeitos, ENFRAQUECIMENTO);
 
@@ -161,7 +161,7 @@ int batalha_defesa_efetiva(Combatente *c)
     if (c == NULL)
         return 0;
 
-    int valor = c->atributos.defesa;
+    int valor = combatente_defesa(c);
     Efeito *buff = pilha_efeito_mais_forte(&c->efeitos, FORTALECIMENTO);
     Efeito *debuff = pilha_efeito_mais_forte(&c->efeitos, ENFRAQUECIMENTO);
 
@@ -181,38 +181,57 @@ int batalha_esta_atordoado(Combatente *c)
     return pilha_efeito_mais_forte(&c->efeitos, ATORDOAMENTO) != NULL;
 }
 
-void batalha_processar_efeitos(Combatente *c, int *dano_sofrido, int *cura_recebida)
+
+void batalha_processar_efeitos(
+    Combatente *c,
+    int *dano_veneno,
+    int *dano_queimadura,
+    int *cura_recebida)
 {
-    int dano = 0;
+    int veneno = 0;
+    int queimadura = 0;
     int cura = 0;
 
     if (combatente_esta_vivo(c))
     {
-        Efeito *veneno = pilha_efeito_mais_forte(&c->efeitos, VENENO);
-        Efeito *queimadura = pilha_efeito_mais_forte(&c->efeitos, QUEIMADURA);
-        Efeito *regen = pilha_efeito_mais_forte(&c->efeitos, REGENERACAO);
+        Efeito *efeito_veneno =
+            pilha_efeito_mais_forte(&c->efeitos, VENENO);
 
-        if (veneno != NULL)
+        Efeito *efeito_queimadura =
+            pilha_efeito_mais_forte(&c->efeitos, QUEIMADURA);
+
+        Efeito *regen =
+            pilha_efeito_mais_forte(&c->efeitos, REGENERACAO);
+
+        if (efeito_veneno != NULL)
         {
-            dano += -combatente_alterar_hp(c, -veneno->valor);
+            veneno = -combatente_alterar_hp(c, -efeito_veneno->valor);
         }
-        if (queimadura != NULL && combatente_esta_vivo(c))
+
+        if (efeito_queimadura != NULL && combatente_esta_vivo(c))
         {
-            dano += -combatente_alterar_hp(c, -queimadura->valor);
+            queimadura =
+                -combatente_alterar_hp(c, -efeito_queimadura->valor);
         }
+
         if (regen != NULL && combatente_esta_vivo(c))
         {
-            cura += combatente_alterar_hp(c, regen->valor);
+            cura = combatente_alterar_hp(c, regen->valor);
         }
 
         pilha_atualizar(&c->efeitos);
     }
 
-    if (dano_sofrido != NULL)
-        *dano_sofrido = dano;
+    if (dano_veneno != NULL)
+        *dano_veneno = veneno;
+
+    if (dano_queimadura != NULL)
+        *dano_queimadura = queimadura;
+
     if (cura_recebida != NULL)
         *cura_recebida = cura;
 }
+
 
 int batalha_atacar(Batalha *b, Combatente *atacante, Combatente *alvo, int *critico)
 {

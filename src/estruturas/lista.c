@@ -40,6 +40,8 @@ static int itens_iguais(const Item *item1, const Item *item2)
            item1->recupera_mana == item2->recupera_mana &&
            item1->bonus_vida == item2->bonus_vida &&
            item1->bonus_mana == item2->bonus_mana &&
+           item1->bonus_ataque == item2->bonus_ataque &&
+           item1->bonus_defesa == item2->bonus_defesa &&
            item1->bonus_velocidade == item2->bonus_velocidade &&
            item1->bonus_inteligencia == item2->bonus_inteligencia &&
            item1->bonus_sorte == item2->bonus_sorte;
@@ -192,20 +194,24 @@ int lista_remover(ListaInventario *lista, const char *nome)
 }
 
 // Atualiza a quantidade de um item
-int lista_atualizar_quantidade(ListaInventario *lista, const char *nome, int quantidade) {
-    
-    if (lista == NULL || nome == NULL || quantidade < 0) {
+int lista_atualizar_quantidade(ListaInventario *lista, const char *nome, int quantidade)
+{
+
+    if (lista == NULL || nome == NULL || quantidade < 0)
+    {
         return 0;
     }
 
     Item *item = lista_buscar(lista, nome);
 
-    if (item == NULL) {
+    if (item == NULL)
+    {
         return 0;
     }
 
     // Quantidade zero significa remover o item do inventario
-    if (quantidade == 0) {
+    if (quantidade == 0)
+    {
         return lista_remover(lista, nome);
     }
 
@@ -215,15 +221,18 @@ int lista_atualizar_quantidade(ListaInventario *lista, const char *nome, int qua
 }
 
 // Consome uma unidade de um item
-int lista_consumir(ListaInventario *lista, const char *nome) {
-    if (lista == NULL || nome == NULL) {
+int lista_consumir(ListaInventario *lista, const char *nome)
+{
+    if (lista == NULL || nome == NULL)
+    {
         return 0;
     }
 
     // Busca o item no inventario
     Item *item = lista_buscar(lista, nome);
 
-    if (item == NULL || item->quantidade <= 0) {
+    if (item == NULL || item->quantidade <= 0)
+    {
         return 0;
     }
 
@@ -231,7 +240,8 @@ int lista_consumir(ListaInventario *lista, const char *nome) {
     item->quantidade--;
 
     // Remove o item quando a quantidade chega a zero
-    if (item->quantidade == 0) {
+    if (item->quantidade == 0)
+    {
         return lista_remover(lista, nome);
     }
 

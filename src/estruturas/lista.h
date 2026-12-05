@@ -12,7 +12,8 @@
 #define EQUIPAMENTO 4
 
 // Estrutura que representa um item
-typedef struct {
+typedef struct
+{
     int id;
     char nome[50];
     int quantidade;
@@ -25,6 +26,8 @@ typedef struct {
     // Bônus nos atributos do personagem
     int bonus_vida;
     int bonus_mana;
+    int bonus_ataque;
+    int bonus_defesa;
     int bonus_velocidade;
     int bonus_inteligencia;
     int bonus_sorte;
@@ -32,13 +35,15 @@ typedef struct {
 } Item;
 
 // Nó da lista encadeada
-typedef struct NoItem {
+typedef struct NoItem
+{
     Item item;
     struct NoItem *prox;
 } NoItem;
 
 // Estrutura principal do inventário
-typedef struct {
+typedef struct
+{
     NoItem *inicio;
     int tamanho;
 } ListaInventario;

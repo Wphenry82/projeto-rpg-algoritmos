@@ -72,6 +72,9 @@ int combatente_sorte(const Combatente *c);
 int combatente_alterar_hp(Combatente *c, int delta);
 int combatente_alterar_mp(Combatente *c, int delta);
 
+int combatente_ataque(const Combatente *c);
+int combatente_defesa(const Combatente *c);
+
 /* Equipamentos e progressao */
 int combatente_equipar(Combatente *c, const Item *item,
                        Item *anterior, int *tinha_anterior);

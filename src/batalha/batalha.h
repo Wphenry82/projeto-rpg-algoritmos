@@ -38,7 +38,12 @@ void batalha_finalizar_turno(Batalha *b, Combatente *atual);
 int batalha_ataque_efetivo(Combatente *c);
 int batalha_defesa_efetiva(Combatente *c);
 int batalha_esta_atordoado(Combatente *c);
-void batalha_processar_efeitos(Combatente *c, int *dano_sofrido, int *cura_recebida);
+void batalha_processar_efeitos(
+    Combatente *c,
+    int *dano_veneno,
+    int *dano_queimadura,
+    int *cura_recebida
+);
 
 /* Acoes de turno */
 int batalha_atacar(Batalha *b, Combatente *atacante, Combatente *alvo, int *critico);

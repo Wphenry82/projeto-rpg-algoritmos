@@ -89,6 +89,7 @@ int classe_habilidades_iniciais(ClassePersonagem classe,
         add_hab(destino, &qtd, max_habilidades, "Bola de Fogo", 18, 30, HAB_DANO_MAGICO, 0, 1, QUEIMADURA, 10, 2, 0);
         add_hab(destino, &qtd, max_habilidades, "Raio Arcano", 22, 38, HAB_DANO_MAGICO, 0, 1, 0, 0, 0, 0);
         add_hab(destino, &qtd, max_habilidades, "Tempestade Ignea", 40, 32, HAB_DANO_MAGICO, 1, 0, QUEIMADURA, 8, 2, 0);
+        add_hab(destino, &qtd, max_habilidades, "Maldição", 20, 0, HAB_DEBUFF, 0, 1, ENFRAQUECIMENTO, 6, 3, 0);
         break;
 
     case CLASSE_ASSASSINO:

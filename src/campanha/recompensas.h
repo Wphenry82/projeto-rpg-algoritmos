@@ -3,6 +3,7 @@
 #define RECOMPENSAS_H
 
 #include "fases.h"
+#include "../estruturas/lista.h"
 
 // Limites provisorios do atributo Sorte
 #define SORTE_MINIMA 0
@@ -51,5 +52,8 @@ Recompensa recompensas_determinar(
 
 // Retorna o nome do tipo de recompensa
 const char *recompensas_nome(TipoRecompensa tipo);
+
+// Cria um item concreto a partir do tipo de recompensa
+int recompensas_criar_item(TipoRecompensa tipo, Item *item);
 
 #endif

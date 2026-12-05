@@ -101,6 +101,12 @@ static int soma_bonus_equip(const Combatente *c, int campo)
         case 4:
             total += slots[i]->bonus_sorte;
             break;
+        case 5:
+            total += slots[i]->bonus_ataque;
+            break;
+        case 6:
+            total += slots[i]->bonus_defesa;
+            break;
         default:
             break;
         }
@@ -151,6 +157,21 @@ int combatente_sorte(const Combatente *c)
     return (v > 0) ? v : 0;
 }
 
+int combatente_ataque(const Combatente *c)
+{
+    if (c == NULL)
+        return 0;
+
+    return c->atributos.ataque + soma_bonus_equip(c, 5);
+}
+
+int combatente_defesa(const Combatente *c)
+{
+    if (c == NULL)
+        return 0;
+
+    return c->atributos.defesa + soma_bonus_equip(c, 6);
+}
 
 int combatente_alterar_hp(Combatente *c, int delta)
 {
@@ -166,6 +187,9 @@ int combatente_alterar_hp(Combatente *c, int delta)
         c->atributos.hp = 0;
         c->vivo = 0;
         c->defendendo = 0;
+
+        pilha_liberar(&c->efeitos);
+        pilha_inicializar(&c->efeitos);
     }
     else if (novo > max_hp)
     {
@@ -180,7 +204,6 @@ int combatente_alterar_hp(Combatente *c, int delta)
 
     return c->atributos.hp - antes;
 }
-
 
 int combatente_alterar_mp(Combatente *c, int delta)
 {
@@ -358,12 +381,19 @@ const char *personagem_nome_classe(ClassePersonagem classe)
 {
     switch (classe)
     {
-        case CLASSE_TANK:       return "Augusto";
-        case CLASSE_CAVALEIRO:  return "Valentim";
-        case CLASSE_HEALER:     return "Isadora";
-        case CLASSE_ARQUEIRO:   return "Gael";
-        case CLASSE_MAGO:       return "Morgana";
-        case CLASSE_ASSASSINO:  return "Dante";
-        default:                return "Desconhecido";
+    case CLASSE_TANK:
+        return "Augusto";
+    case CLASSE_CAVALEIRO:
+        return "Valentim";
+    case CLASSE_HEALER:
+        return "Isadora";
+    case CLASSE_ARQUEIRO:
+        return "Gael";
+    case CLASSE_MAGO:
+        return "Morgana";
+    case CLASSE_ASSASSINO:
+        return "Dante";
+    default:
+        return "Desconhecido";
     }
 }
