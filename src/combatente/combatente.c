@@ -179,12 +179,6 @@ int combatente_alterar_hp(Combatente *c, int delta)
     {
         c->atributos.hp = 0;
         c->vivo = 0;
-        c->defendendo = 0;
-        c->esquivando = 0;
-        c->turno_postura = 0;
-
-        pilha_liberar(&c->efeitos);
-        pilha_inicializar(&c->efeitos);
     }
     else if (novo > max_hp)
     {

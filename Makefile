@@ -8,6 +8,7 @@ SRC = src/main.c \
       src/batalha/batalha.c \
       src/campanha/campanha.c \
       src/campanha/fases.c \
+      src/campanha/jogo.c \
       src/campanha/recompensas.c \
       src/classesPerson/classes.c \
       src/combatente/combatente.c \
