@@ -1,5 +1,6 @@
-
 #include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
 #include "recompensas.h"
 
 // Mantem o atributo Sorte dentro dos limites
@@ -124,4 +125,57 @@ const char *recompensas_nome(TipoRecompensa tipo) {
         default:
             return "Recompensa desconhecida";
     }
+}
+
+// Cria um item concreto a partir do tipo de recompensa
+int recompensas_criar_item(TipoRecompensa tipo, Item *item)
+{
+    if (item == NULL)
+        return 0;
+
+    memset(item, 0, sizeof(Item));
+
+    item->quantidade = 1;
+
+    switch (tipo)
+    {
+    case RECOMPENSA_POCAO:
+        item->id = 1;
+        snprintf(item->nome, sizeof(item->nome), "Pocao de Cura");
+        item->tipo = POCAO;
+        item->recupera_hp = 50;
+        item->recupera_mana = 20;
+        break;
+
+    case RECOMPENSA_EQUIPAMENTO:
+        item->id = 2;
+        snprintf(item->nome, sizeof(item->nome), "Amuleto do Viajante");
+        item->tipo = EQUIPAMENTO;
+        item->bonus_vida = 20;
+        item->bonus_mana = 10;
+        item->bonus_velocidade = 2;
+        item->bonus_sorte = 5;
+        break;
+
+    case RECOMPENSA_ARMA:
+        item->id = 3;
+        snprintf(item->nome, sizeof(item->nome), "Espada de Ferro");
+        item->tipo = ARMA;
+        item->bonus_ataque = 8;
+        break;
+
+    case RECOMPENSA_LENDARIA:
+        item->id = 4;
+        snprintf(item->nome, sizeof(item->nome), "Espada Lendaria");
+        item->tipo = ARMA;
+        item->bonus_ataque = 20;
+        item->bonus_defesa = 5;
+        item->bonus_sorte = 5;
+        break;
+
+    default:
+        return 0;
+    }
+
+    return 1;
 }

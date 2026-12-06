@@ -5,7 +5,6 @@
     Para Implementar o efeitos temporários dos personagens e inimigos.
 */
 
-
 /* Tipos fixos de efeitos */
 #define VENENO 1
 #define QUEIMADURA 2
@@ -19,6 +18,7 @@ typedef struct Efeito {
     int duracao;
     int tipo;
     int valor;
+    unsigned long id;
     struct Efeito *prox;
 } Efeito;
 
@@ -36,6 +36,7 @@ Efeito *pilha_topo(PilhaEfeitos *pilha);
 Efeito *pilha_efeito_mais_forte(PilhaEfeitos *pilha, int tipo);
 void pilha_atualizar(PilhaEfeitos *pilha);
 int pilha_remover_tipo(PilhaEfeitos *pilha, int tipo);
+int pilha_remover_id(PilhaEfeitos *pilha, unsigned long id);
 int pilha_reduzir_duracao(PilhaEfeitos *pilha, int tipo, int quantidade);
 
 /* Verificacao e liberacao */

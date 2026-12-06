@@ -120,18 +120,23 @@ void inimigo_criar_grupo(Inimigo *vetor, int quantidade, TipoInimigo tipo, int n
 
 void inimigo_para_combatente(const Inimigo *inimigo, Combatente *out)
 {
-    if (inimigo == NULL || out == NULL) return;
+    if (inimigo == NULL || out == NULL) {
+        return;
+    }
 
-    combatente_inicializar(out,
-                           COMB_INIMIGO,
-                           inimigo->nome,
-                           inimigo->hp_max,
-                           inimigo->mana_max,
-                           inimigo->velocidade,
-                           inimigo->inteligencia,
-                           inimigo->sorte,
-                           inimigo->ataque_base,
-                           inimigo->defesa_base);
+    ClassePersonagem classe =
+        (inimigo->tipo == INIM_BOSS) ? CLASSE_BOSS : CLASSE_MONSTRO;
 
-    out->origem = (void *)inimigo; /* quem chamar deve garantir tempo de vida */
+    combatente_inicializar(out, (int)inimigo->tipo, inimigo->nome,
+                           classe, TIME_INIMIGO);
+
+    out->atributos.hp_max = inimigo->hp_max;
+    out->atributos.hp = inimigo->hp_max;
+    out->atributos.mp_max = inimigo->mana_max;
+    out->atributos.mp = inimigo->mana_max;
+    out->atributos.velocidade = inimigo->velocidade;
+    out->atributos.inteligencia = inimigo->inteligencia;
+    out->atributos.sorte = inimigo->sorte;
+    out->atributos.ataque = inimigo->ataque_base;
+    out->atributos.defesa = inimigo->defesa_base;
 }

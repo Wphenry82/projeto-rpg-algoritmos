@@ -1,7 +1,7 @@
 #ifndef INIMIGO_H
 #define INIMIGO_H
 
-#include "combatente.h"
+#include "../personagens/personagens.h"
 
 /*
  * inimigo.h

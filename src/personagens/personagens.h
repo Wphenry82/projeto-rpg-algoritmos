@@ -1,12 +1,12 @@
 #ifndef PERSONAGENS_H
 #define PERSONAGENS_H
 
-#include "../classPerson/classes.h"
+#include "../classesPerson/classes.h"
 #include "../estruturas/fila.h"
 #include "../estruturas/lista.h"
 #include "../estruturas/pilha.h"
 
-#define MAX_EQUIPE 6
+#define MAX_EQUIPE 5
 #define MAX_NOME_PERSONAGEM 50
 
 typedef enum {
@@ -72,6 +72,9 @@ int combatente_sorte(const Combatente *c);
 int combatente_alterar_hp(Combatente *c, int delta);
 int combatente_alterar_mp(Combatente *c, int delta);
 
+int combatente_ataque(const Combatente *c);
+int combatente_defesa(const Combatente *c);
+
 /* Equipamentos e progressao */
 int combatente_equipar(Combatente *c, const Item *item,
                        Item *anterior, int *tinha_anterior);
@@ -84,5 +87,7 @@ int equipe_adicionar(Equipe *equipe, const char *nome, ClassePersonagem classe);
 int equipe_todos_derrotados(const Equipe *equipe);
 void equipe_restaurar(Equipe *equipe);
 void equipe_liberar(Equipe *equipe);
+
+const char *personagem_nome_classe(ClassePersonagem classe);
 
 #endif

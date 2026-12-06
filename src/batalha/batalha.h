@@ -1,26 +1,34 @@
 #ifndef BATALHA_H
 #define BATALHA_H
 
+#include "../constantes.h"
 #include "../estruturas/fila.h"
 #include "../estruturas/lista.h"
 #include "../personagens/personagens.h"
+#include "../historico/log.h"
 
-#define MAX_INIMIGOS 6
 
-typedef enum {
+typedef enum
+{
     BATALHA_EM_ANDAMENTO = 0,
     BATALHA_VITORIA,
     BATALHA_DERROTA
-} EstadoBatalha;
+} SituacaoBatalha;
 
-typedef struct {
+struct PilhaAcoesDesfazer;
+
+typedef struct
+{
     Equipe *aliados;
     Combatente inimigos[MAX_INIMIGOS];
     int qtd_inimigos;
     ListaInventario *inventario;
     Fila ordem_turnos;
     int turno_atual;
-    EstadoBatalha estado;
+    SituacaoBatalha estado;
+
+    LogBatalha historico;
+    struct PilhaAcoesDesfazer *acoes_desfazer;
 } Batalha;
 
 /* Controle da batalha */
@@ -28,7 +36,7 @@ void batalha_iniciar(Batalha *b, Equipe *aliados,
                      const Combatente *inimigos, int qtd_inimigos,
                      ListaInventario *inventario);
 void batalha_encerrar(Batalha *b);
-EstadoBatalha batalha_verificar_estado(Batalha *b);
+SituacaoBatalha batalha_verificar_estado(Batalha *b);
 Combatente *batalha_proximo_turno(Batalha *b);
 void batalha_finalizar_turno(Batalha *b, Combatente *atual);
 
@@ -36,7 +44,12 @@ void batalha_finalizar_turno(Batalha *b, Combatente *atual);
 int batalha_ataque_efetivo(Combatente *c);
 int batalha_defesa_efetiva(Combatente *c);
 int batalha_esta_atordoado(Combatente *c);
-void batalha_processar_efeitos(Combatente *c, int *dano_sofrido, int *cura_recebida);
+void batalha_processar_efeitos(
+    Combatente *c,
+    int *dano_veneno,
+    int *dano_queimadura,
+    int *cura_recebida
+);
 
 /* Acoes de turno */
 int batalha_atacar(Batalha *b, Combatente *atacante, Combatente *alvo, int *critico);
