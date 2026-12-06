@@ -241,6 +241,88 @@ void entregar_recompensa(Equipe *equipe, ListaInventario *inventario,
     lista_exibir(inventario);
 }
 
+static int mostrar_equipamentos_disponiveis(ListaInventario *inventario)
+{
+    NoItem *atual = inventario->inicio;
+    int quantidade = 0;
+
+    printf("\n--- ITENS DISPONIVEIS ---\n");
+
+    while (atual != NULL)
+    {
+        if (atual->item.tipo != POCAO)
+        {
+            quantidade++;
+
+            printf("%d - %s | Quantidade: %d | Tipo: %d\n",
+                   quantidade,
+                   atual->item.nome,
+                   atual->item.quantidade,
+                   atual->item.tipo);
+        }
+
+        atual = atual->prox;
+    }
+
+    return quantidade;
+}
+
+static NoItem *buscar_equipamento_por_indice(
+    ListaInventario *inventario,
+    int opcao)
+{
+    NoItem *atual = inventario->inicio;
+    int indice = 0;
+
+    while (atual != NULL)
+    {
+        if (atual->item.tipo != POCAO)
+        {
+            indice++;
+
+            if (indice == opcao)
+                return atual;
+        }
+
+        atual = atual->prox;
+    }
+
+    return NULL;
+}
+
+static void equipar_item_selecionado(
+    Combatente *personagem,
+    ListaInventario *inventario,
+    NoItem *atual)
+{
+    Item novo = atual->item;
+    Item anterior;
+    int tinha_anterior = 0;
+
+    char nome_item[50];
+
+    snprintf(nome_item, sizeof(nome_item), "%s", novo.nome);
+
+    if (!combatente_equipar(personagem, &novo,
+                            &anterior, &tinha_anterior))
+    {
+        printf("Nao foi possivel equipar esse item!\n");
+        return;
+    }
+
+    lista_consumir(inventario, nome_item);
+
+    if (tinha_anterior)
+    {
+        if (!lista_inserir(inventario, &anterior))
+        {
+            printf("Aviso: nao foi possivel devolver o equipamento anterior!\n");
+        }
+    }
+
+    printf("\n%s equipou %s!\n", personagem->nome, novo.nome);
+}
+
 void menu_equipamentos(Equipe *equipe, ListaInventario *inventario)
 {
     if (equipe == NULL || inventario == NULL)
@@ -276,26 +358,7 @@ void menu_equipamentos(Equipe *equipe, ListaInventario *inventario)
 
     Combatente *personagem = &equipe->membros[opcao - 1];
 
-    printf("\n--- ITENS DISPONIVEIS ---\n");
-
-    NoItem *atual = inventario->inicio;
-    int quantidade = 0;
-
-    while (atual != NULL)
-    {
-        if (atual->item.tipo != POCAO)
-        {
-            quantidade++;
-
-            printf("%d - %s | Quantidade: %d | Tipo: %d\n",
-                   quantidade,
-                   atual->item.nome,
-                   atual->item.quantidade,
-                   atual->item.tipo);
-        }
-
-        atual = atual->prox;
-    }
+    int quantidade = mostrar_equipamentos_disponiveis(inventario);
 
     if (quantidade == 0)
     {
@@ -320,51 +383,12 @@ void menu_equipamentos(Equipe *equipe, ListaInventario *inventario)
         return;
     }
 
-    atual = inventario->inicio;
-    int indice = 0;
-
-    while (atual != NULL)
-    {
-        if (atual->item.tipo != POCAO)
-        {
-            indice++;
-
-            if (indice == opcao)
-                break;
-        }
-
-        atual = atual->prox;
-    }
+    NoItem *atual = buscar_equipamento_por_indice(inventario, opcao);
 
     if (atual == NULL)
         return;
 
-    Item novo = atual->item;
-    Item anterior;
-    int tinha_anterior = 0;
-
-    char nome_item[50];
-
-    snprintf(nome_item, sizeof(nome_item), "%s", novo.nome);
-
-    if (!combatente_equipar(personagem, &novo,
-                            &anterior, &tinha_anterior))
-    {
-        printf("Nao foi possivel equipar esse item!\n");
-        return;
-    }
-
-    lista_consumir(inventario, nome_item);
-
-    if (tinha_anterior)
-    {
-        if (!lista_inserir(inventario, &anterior))
-        {
-            printf("Aviso: nao foi possivel devolver o equipamento anterior!\n");
-        }
-    }
-
-    printf("\n%s equipou %s!\n", personagem->nome, novo.nome);
+    equipar_item_selecionado(personagem, inventario, atual);
 }
 
 void mostrar_habilidades(const Combatente *combatente)
@@ -569,12 +593,17 @@ void executar_acao_aliado(Batalha *batalha, Combatente *atual)
     }
 }
 
-int executar_habilidade_aliado(Batalha *batalha, Combatente *atual)
+static Habilidade *selecionar_habilidade_disponivel(
+    Combatente *atual,
+    int *indice)
 {
+    if (atual == NULL || indice == NULL)
+        return NULL;
+
     if (atual->qtd_habilidades <= 0)
     {
         printf("\nEsse personagem nao possui habilidades!\n");
-        return 0;
+        return NULL;
     }
 
     mostrar_habilidades(atual);
@@ -588,9 +617,7 @@ int executar_habilidade_aliado(Batalha *batalha, Combatente *atual)
         if (scanf("%d", &opcao) != 1)
         {
             printf("Entrada invalida!\n");
-
             limpar_entrada();
-
             continue;
         }
 
@@ -603,20 +630,35 @@ int executar_habilidade_aliado(Batalha *batalha, Combatente *atual)
         break;
     }
 
-    int indice = opcao - 1;
-    Habilidade *habilidade = &atual->habilidades[indice];
+    *indice = opcao - 1;
+
+    Habilidade *habilidade = &atual->habilidades[*indice];
 
     if (!habilidade->desbloqueada)
     {
         printf("\nEssa habilidade esta bloqueada!\n");
-        return 0;
+        return NULL;
     }
 
     if (atual->atributos.mp < habilidade->custo_mp)
     {
         printf("\nMana insuficiente!\n");
-        return 0;
+        return NULL;
     }
+
+    return habilidade;
+}
+
+int executar_habilidade_aliado(Batalha *batalha, Combatente *atual)
+{
+    int indice;
+
+    Habilidade *habilidade = selecionar_habilidade_disponivel(
+        atual,
+        &indice);
+
+    if (habilidade == NULL)
+        return 0;
 
     Combatente *alvo = NULL;
 
@@ -664,15 +706,9 @@ int executar_habilidade_aliado(Batalha *batalha, Combatente *atual)
     return 1;
 }
 
-int executar_item_aliado(Batalha *batalha, Combatente *atual)
+static int mostrar_pocoes_disponiveis(ListaInventario *inventario)
 {
-    if (batalha->inventario == NULL)
-    {
-        printf("\nInventario indisponivel!\n");
-        return 0;
-    }
-
-    NoItem *item = batalha->inventario->inicio;
+    NoItem *item = inventario->inicio;
     int quantidade = 0;
 
     printf("\n========== POCOES DISPONIVEIS ==========\n");
@@ -693,6 +729,42 @@ int executar_item_aliado(Batalha *batalha, Combatente *atual)
 
         item = item->prox;
     }
+
+    return quantidade;
+}
+
+static NoItem *buscar_pocao_por_indice(
+    ListaInventario *inventario,
+    int opcao)
+{
+    NoItem *item = inventario->inicio;
+    int indice = 0;
+
+    while (item != NULL)
+    {
+        if (item->item.tipo == POCAO && item->item.quantidade > 0)
+        {
+            indice++;
+
+            if (indice == opcao)
+                return item;
+        }
+
+        item = item->prox;
+    }
+
+    return NULL;
+}
+
+int executar_item_aliado(Batalha *batalha, Combatente *atual)
+{
+    if (batalha->inventario == NULL)
+    {
+        printf("\nInventario indisponivel!\n");
+        return 0;
+    }
+
+    int quantidade = mostrar_pocoes_disponiveis(batalha->inventario);
 
     if (quantidade == 0)
     {
@@ -724,21 +796,9 @@ int executar_item_aliado(Batalha *batalha, Combatente *atual)
         break;
     }
 
-    item = batalha->inventario->inicio;
-    int indice = 0;
-
-    while (item != NULL)
-    {
-        if (item->item.tipo == POCAO && item->item.quantidade > 0)
-        {
-            indice++;
-
-            if (indice == opcao)
-                break;
-        }
-
-        item = item->prox;
-    }
+    NoItem *item = buscar_pocao_por_indice(
+        batalha->inventario,
+        opcao);
 
     if (item == NULL)
         return 0;
