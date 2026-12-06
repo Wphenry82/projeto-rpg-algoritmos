@@ -85,17 +85,40 @@ int main(void)
         estado_batalha_restaurar,
         estado_batalha_liberar);
 
-    /* 5. Registra o estado inicial */
-    printf("1. Registrando estado inicial...\n");
+    /* 5. Registra os estados anteriores às ações */
+    printf("1. Registrando estados da batalha...\n");
 
-    assert(desfazer_registrar(&desfazer, &batalha));
-    assert(desfazer_registrar(&desfazer, &batalha));
-    assert(desfazer_registrar(&desfazer, &batalha));
+    /* Estado inicial: S0 */
     assert(desfazer_registrar(&desfazer, &batalha));
 
-    printf("Estado registrado!\n\n");
+    /* Primeira acao: modifica o aliado */
+    aliados.membros[0].id = 11;
+    batalha.turno_atual = 2;
 
-    /* 6. Modifica os dados */
+    assert(lista_atualizar_quantidade(
+        &inventario, "Pocao de Vida", 3));
+
+    assert(desfazer_registrar(&desfazer, &batalha));
+
+    /* Segunda acao: modifica o inimigo */
+    batalha.inimigos[0].id = 21;
+    batalha.turno_atual = 3;
+
+    assert(lista_atualizar_quantidade(
+        &inventario, "Pocao de Vida", 4));
+
+    assert(desfazer_registrar(&desfazer, &batalha));
+
+    /* Terceira acao: modifica novamente o aliado */
+    aliados.membros[0].id = 12;
+    batalha.turno_atual = 4;
+
+    assert(lista_atualizar_quantidade(
+        &inventario, "Pocao de Vida", 5));
+
+    assert(desfazer_registrar(&desfazer, &batalha));
+
+    /* Quarta acao: modifica varios dados da batalha */
     printf("2. Modificando a batalha...\n");
 
     aliados.membros[0].id = 99;
@@ -108,38 +131,51 @@ int main(void)
     batalha.estado = BATALHA_DERROTA;
 
     assert(lista_atualizar_quantidade(
-        &inventario,
-        "Pocao de Vida",
-        7));
+        &inventario, "Pocao de Vida", 7));
 
-    /* Altera a fila original */
     fila_liberar(&batalha.ordem_turnos);
 
     assert(fila_enfileirar(
         &batalha.ordem_turnos,
         &batalha.inimigos[0]));
 
-    printf("Aliado modificado: ID 99\n");
-    printf("Inimigo modificado: ID 77\n");
-    printf("Pocoes modificadas: 7\n");
-    printf("Turno modificado: 5\n\n");
+    printf("Batalha modificada!\n\n");
 
     /* 7. Aplica o desfazer */
     printf("3. Aplicando desfazer...\n");
 
-    assert(desfazer_aplicar(&desfazer, &batalha));
-    assert(desfazer_aplicar(&desfazer, &batalha));
+    /* Primeiro desfazer: retorna ao estado S3 */
     assert(desfazer_aplicar(&desfazer, &batalha));
 
-    printf("Tres utilizacoes realizadas!\n");
+    assert(aliados.membros[0].id == 12);
+    assert(batalha.inimigos[0].id == 21);
+    assert(batalha.turno_atual == 4);
+
+    printf("Primeira acao desfeita!\n");
+
+    /* Segundo desfazer: retorna ao estado S2 */
+    assert(desfazer_aplicar(&desfazer, &batalha));
+
+    assert(aliados.membros[0].id == 11);
+    assert(batalha.inimigos[0].id == 21);
+    assert(batalha.turno_atual == 3);
+
+    printf("Segunda acao desfeita!\n");
+
+    /* Terceiro desfazer: retorna ao estado S1 */
+    assert(desfazer_aplicar(&desfazer, &batalha));
+
+    assert(aliados.membros[0].id == 11);
+    assert(batalha.inimigos[0].id == 20);
+    assert(batalha.turno_atual == 2);
+
+    printf("Terceira acao desfeita!\n");
 
     /* A quarta tentativa deve ser bloqueada */
     assert(desfazer_pode_usar(&desfazer) == 0);
     assert(desfazer_aplicar(&desfazer, &batalha) == 0);
 
-    printf("Quarta utilizacao bloqueada corretamente!\n");
-
-    printf("Desfazer aplicado!\n\n");
+    printf("Quarta utilizacao bloqueada corretamente!\n\n");
 
     /* 8. Verifica os efeitos temporarios */
     printf("4. Verificando efeitos temporarios...\n");
@@ -163,7 +199,7 @@ int main(void)
     /* 9. Verifica os aliados */
     printf("\n5. Verificando aliados...\n");
 
-    assert(aliados.membros[0].id == 10);
+    assert(aliados.membros[0].id == 11);
     assert(aliados.membros[0].vivo == 1);
 
     printf("Aliado restaurado corretamente!\n");
@@ -184,7 +220,7 @@ int main(void)
         "Pocao de Vida");
 
     assert(item != NULL);
-    assert(item->quantidade == 2);
+    assert(item->quantidade == 3);
 
     printf("Quantidade de pocoes restaurada: %d\n",
            item->quantidade);
@@ -192,7 +228,7 @@ int main(void)
     /* 12. Verifica os dados gerais */
     printf("\n8. Verificando dados da batalha...\n");
 
-    assert(batalha.turno_atual == 1);
+    assert(batalha.turno_atual == 2);
     assert(batalha.estado == BATALHA_EM_ANDAMENTO);
 
     printf("Turno restaurado: %d\n",

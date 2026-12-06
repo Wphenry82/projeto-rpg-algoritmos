@@ -251,16 +251,16 @@ static Combatente *estado_mapear_restauracao(
     const Combatente *participante)
 {
     if (origem == NULL || destino == NULL || participante == NULL ||
-    destino->aliados == NULL ||
-    origem->aliados.quantidade < 0 ||
-    origem->aliados.quantidade > MAX_EQUIPE ||
-    destino->aliados->quantidade != origem->aliados.quantidade ||
-    origem->batalha.qtd_inimigos < 0 ||
-    origem->batalha.qtd_inimigos > MAX_INIMIGOS ||
-    destino->qtd_inimigos != origem->batalha.qtd_inimigos)
-{
-    return NULL;
-}
+        destino->aliados == NULL ||
+        origem->aliados.quantidade < 0 ||
+        origem->aliados.quantidade > MAX_EQUIPE ||
+        destino->aliados->quantidade != origem->aliados.quantidade ||
+        origem->batalha.qtd_inimigos < 0 ||
+        origem->batalha.qtd_inimigos > MAX_INIMIGOS ||
+        destino->qtd_inimigos != origem->batalha.qtd_inimigos)
+    {
+        return NULL;
+    }
 
     /* Procura entre os aliados salvos */
     for (int i = 0; i < origem->aliados.quantidade; i++)
@@ -415,6 +415,9 @@ EstadoBatalha *estado_batalha_criar_copia(const Batalha *origem)
     /* Copia os dados gerais da batalha */
     copia->batalha = *origem;
 
+    /* O historico pertence a batalha original */
+    log_inicializar(&copia->batalha.historico);
+
     /* Redireciona os ponteiros para as copias independentes */
     copia->batalha.aliados = &copia->aliados;
     copia->batalha.inventario = &copia->inventario;
@@ -446,7 +449,6 @@ EstadoBatalha *estado_batalha_criar_copia(const Batalha *origem)
 
     return copia;
 }
-
 
 /* Restaura o estado salvo na batalha original */
 int estado_batalha_restaurar(
@@ -569,7 +571,6 @@ erro:
     return 0;
 }
 
-
 /* Libera toda a memoria de um estado salvo */
 void estado_batalha_liberar(EstadoBatalha *estado)
 {
@@ -593,4 +594,149 @@ void estado_batalha_liberar(EstadoBatalha *estado)
 
     /* Libera a estrutura do estado */
     free(estado);
+}
+
+static void efeitos_liberar(Efeito *efeitos);
+
+/* Cria uma copia independente de uma lista de efeitos */
+static int efeitos_clonar(const Efeito *origem, Efeito **destino)
+{
+    if (destino == NULL)
+        return 0;
+
+    *destino = NULL;
+
+    Efeito **fim = destino;
+
+    while (origem != NULL)
+    {
+        Efeito *novo = malloc(sizeof(Efeito));
+
+        if (novo == NULL)
+        {
+            efeitos_liberar(*destino);
+            *destino = NULL;
+            return 0;
+        }
+
+        *novo = *origem;
+        novo->prox = NULL;
+
+        *fim = novo;
+        fim = &novo->prox;
+
+        origem = origem->prox;
+    }
+
+    return 1;
+}
+
+/* Libera uma lista de efeitos */
+static void efeitos_liberar(Efeito *efeitos)
+{
+    while (efeitos != NULL)
+    {
+        Efeito *proximo = efeitos->prox;
+        free(efeitos);
+        efeitos = proximo;
+    }
+}
+
+/* Inicializa a pilha de registros de ações */
+void desfazer_acoes_inicializar(PilhaAcoesDesfazer *pilha)
+{
+    if (pilha == NULL)
+        return;
+
+    pilha->topo = NULL;
+    pilha->quantidade = 0;
+    pilha->usos = 0;
+}
+
+/* Registra uma ação realizada pelo jogador */
+int desfazer_acoes_registrar(
+    PilhaAcoesDesfazer *pilha,
+    const RegistroAcaoDesfazer *registro)
+{
+    if (pilha == NULL || registro == NULL ||
+        registro->usuario == NULL ||
+        registro->quantidade_alvos < 0 ||
+        registro->quantidade_alvos > MAX_EQUIPE + MAX_INIMIGOS)
+    {
+        return 0;
+    }
+
+    NoAcaoDesfazer *novo = malloc(sizeof(NoAcaoDesfazer));
+
+    if (novo == NULL)
+        return 0;
+
+    novo->registro = *registro;
+
+    /* Cria copias independentes dos efeitos anteriores */
+    for (int i = 0; i < registro->quantidade_alvos; i++)
+    {
+        Efeito *efeitos = registro->alvos[i].efeitos_anteriores;
+
+        novo->registro.alvos[i].efeitos_anteriores = NULL;
+
+        if (efeitos != NULL)
+        {
+            if (!efeitos_clonar(
+                    efeitos,
+                    &novo->registro.alvos[i].efeitos_anteriores))
+            {
+                for (int j = 0; j < i; j++)
+                {
+                    efeitos_liberar(
+                        novo->registro.alvos[j].efeitos_anteriores);
+                }
+
+                free(novo);
+                return 0;
+            }
+        }
+    }
+
+    novo->prox = pilha->topo;
+    pilha->topo = novo;
+    pilha->quantidade++;
+
+    return 1;
+}
+
+/* Verifica se ainda e possivel desfazer uma acao */
+int desfazer_acoes_pode_usar(const PilhaAcoesDesfazer *pilha)
+{
+    return pilha != NULL &&
+           pilha->topo != NULL &&
+           pilha->usos < 3;
+}
+
+/* Libera todos os registros de acoes */
+void desfazer_acoes_liberar(PilhaAcoesDesfazer *pilha)
+{
+    if (pilha == NULL)
+        return;
+
+    NoAcaoDesfazer *atual = pilha->topo;
+
+    while (atual != NULL)
+    {
+        NoAcaoDesfazer *proximo = atual->prox;
+
+        /* Libera os efeitos armazenados em cada alvo */
+        for (int i = 0; i < atual->registro.quantidade_alvos; i++)
+        {
+            efeitos_liberar(
+                atual->registro.alvos[i].efeitos_anteriores);
+        }
+
+        free(atual);
+        atual = proximo;
+    }
+
+    pilha->topo = NULL;
+    pilha->quantidade = 0;
+    pilha->usos = 0;
 }

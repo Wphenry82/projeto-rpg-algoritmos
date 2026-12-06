@@ -15,6 +15,8 @@ typedef enum
     BATALHA_DERROTA
 } SituacaoBatalha;
 
+struct PilhaAcoesDesfazer;
+
 typedef struct
 {
     Equipe *aliados;
@@ -26,6 +28,7 @@ typedef struct
     SituacaoBatalha estado;
 
     LogBatalha historico;
+    struct PilhaAcoesDesfazer *acoes_desfazer;
 } Batalha;
 
 /* Controle da batalha */

@@ -1,4 +1,5 @@
 #include "batalha.h"
+#include "../historico/desfazer.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -23,17 +24,77 @@ static int aplicar_dano_bruto(Batalha *b, Combatente *alvo, int dano)
     return -delta;
 }
 
-static void aplicar_efeito_habilidade(Combatente *alvo, const Habilidade *h)
+/* Cria uma copia independente dos efeitos de um combatente */
+static int copiar_efeitos(
+    const Efeito *origem,
+    Efeito **destino)
+{
+    if (destino == NULL)
+        return 0;
+
+    *destino = NULL;
+    Efeito **fim = destino;
+
+    while (origem != NULL)
+    {
+        Efeito *novo = malloc(sizeof(Efeito));
+
+        if (novo == NULL)
+        {
+            while (*destino != NULL)
+            {
+                Efeito *proximo = (*destino)->prox;
+                free(*destino);
+                *destino = proximo;
+            }
+
+            return 0;
+        }
+
+        *novo = *origem;
+        novo->prox = NULL;
+
+        *fim = novo;
+        fim = &novo->prox;
+
+        origem = origem->prox;
+    }
+
+    return 1;
+}
+
+/* Libera uma copia temporaria dos efeitos */
+static void liberar_copia_efeitos(Efeito *efeitos)
+{
+    while (efeitos != NULL)
+    {
+        Efeito *proximo = efeitos->prox;
+        free(efeitos);
+        efeitos = proximo;
+    }
+}
+
+static unsigned long aplicar_efeito_habilidade(
+    Combatente *alvo,
+    const Habilidade *h)
 {
     if (!combatente_esta_vivo(alvo) || h->tipo_efeito == 0)
-        return;
+        return 0;
+
+    Efeito *topo_anterior = alvo->efeitos.topo;
 
     Efeito e = {0};
     snprintf(e.nome, sizeof(e.nome), "%s", h->nome);
     e.tipo = h->tipo_efeito;
     e.valor = h->valor_efeito;
     e.duracao = h->duracao_efeito;
+
     pilha_push(&alvo->efeitos, &e);
+
+    if (alvo->efeitos.topo == topo_anterior)
+        return 0;
+
+    return alvo->efeitos.topo->id;
 }
 
 void batalha_iniciar(Batalha *b, Equipe *aliados,
@@ -51,6 +112,13 @@ void batalha_iniciar(Batalha *b, Equipe *aliados,
     fila_inicializar(&b->ordem_turnos);
 
     log_inicializar(&b->historico);
+
+    b->acoes_desfazer = malloc(sizeof(PilhaAcoesDesfazer));
+
+    if (b->acoes_desfazer != NULL)
+    {
+        desfazer_acoes_inicializar(b->acoes_desfazer);
+    }
 
     log_registrar(
         &b->historico,
@@ -96,8 +164,15 @@ void batalha_encerrar(Batalha *b)
         combatente_liberar(&b->inimigos[i]);
     }
     b->qtd_inimigos = 0;
-    
+
     log_liberar(&b->historico);
+
+    if (b->acoes_desfazer != NULL)
+    {
+        desfazer_acoes_liberar(b->acoes_desfazer);
+        free(b->acoes_desfazer);
+        b->acoes_desfazer = NULL;
+    }
 }
 
 SituacaoBatalha batalha_verificar_estado(Batalha *b)
@@ -257,26 +332,78 @@ void batalha_processar_efeitos(
         *cura_recebida = cura;
 }
 
-int batalha_atacar(Batalha *b, Combatente *atacante, Combatente *alvo, int *critico)
+int batalha_atacar(Batalha *b, Combatente *atacante,
+                   Combatente *alvo, int *critico)
 {
-    if (b == NULL || !combatente_esta_vivo(atacante) || !combatente_esta_vivo(alvo))
+    if (b == NULL || !combatente_esta_vivo(atacante) ||
+        !combatente_esta_vivo(alvo))
     {
         return 0;
+    }
+
+    int registrar_acao =
+        atacante->time == TIME_ALIADO &&
+        b->acoes_desfazer != NULL;
+
+    int hp_anterior = alvo->atributos.hp;
+    int mp_anterior = alvo->atributos.mp;
+    int vivo_anterior = alvo->vivo;
+    int defendendo_anterior = alvo->defendendo;
+
+    Efeito *efeitos_anteriores = NULL;
+    int copia_ok = 1;
+
+    if (registrar_acao)
+    {
+        copia_ok = copiar_efeitos(
+            alvo->efeitos.topo,
+            &efeitos_anteriores);
     }
 
     int atk = batalha_ataque_efetivo(atacante);
     int def = batalha_defesa_efetiva(alvo);
     int dano = atk - (def / 2);
+
     if (dano < 1)
         dano = 1;
 
     int eh_crit = testar_critico(atacante);
+
     if (eh_crit)
         dano = (dano * 3) / 2;
+
     if (critico != NULL)
         *critico = eh_crit;
 
     int dano_aplicado = aplicar_dano_bruto(b, alvo, dano);
+
+    if (registrar_acao && copia_ok)
+    {
+        RegistroAcaoDesfazer registro = {0};
+
+        registro.tipo = ACAO_DESFAZER_ATAQUE;
+        registro.usuario = atacante;
+        registro.quantidade_alvos = 1;
+
+        registro.alvos[0].combatente = alvo;
+        registro.alvos[0].variacao_hp = -dano_aplicado;
+        registro.alvos[0].variacao_mp = 0;
+        registro.alvos[0].hp_anterior = hp_anterior;
+        registro.alvos[0].mp_anterior = mp_anterior;
+        registro.alvos[0].vivo_anterior = vivo_anterior;
+        registro.alvos[0].defendendo_anterior =
+            defendendo_anterior;
+        registro.alvos[0].morreu_pela_acao =
+            vivo_anterior && !combatente_esta_vivo(alvo);
+        registro.alvos[0].efeitos_anteriores =
+            efeitos_anteriores;
+
+        desfazer_acoes_registrar(
+            b->acoes_desfazer,
+            &registro);
+    }
+
+    liberar_copia_efeitos(efeitos_anteriores);
 
     log_registrar(
         &b->historico,
@@ -299,10 +426,18 @@ void batalha_defender(Combatente *c)
     }
 }
 
-static int executar_habilidade_alvo(Batalha *b, Combatente *usuario,
-                                    const Habilidade *h, Combatente *alvo,
-                                    int *critico)
+static int executar_habilidade_alvo(
+    Batalha *b,
+    Combatente *usuario,
+    const Habilidade *h,
+    Combatente *alvo,
+    int *critico,
+    unsigned long *efeito_id_criado)
 {
+
+    if (efeito_id_criado != NULL)
+        *efeito_id_criado = 0;
+
     if (!combatente_esta_vivo(alvo))
         return 0;
 
@@ -332,7 +467,11 @@ static int executar_habilidade_alvo(Batalha *b, Combatente *usuario,
         resultado = combatente_alterar_hp(alvo, cura);
     }
 
-    aplicar_efeito_habilidade(alvo, h);
+    unsigned long id = aplicar_efeito_habilidade(alvo, h);
+
+    if (efeito_id_criado != NULL)
+        *efeito_id_criado = id;
+
     return resultado;
 }
 
@@ -388,6 +527,7 @@ int batalha_usar_habilidade(Batalha *b, Combatente *usuario, int idx_hab,
     }
 
     // A partir daqui, a habilidade é válida.
+    int mp_usuario_anterior = usuario->atributos.mp;
     combatente_alterar_mp(usuario, -h->custo_mp);
 
     if (critico != NULL)
@@ -396,8 +536,84 @@ int batalha_usar_habilidade(Batalha *b, Combatente *usuario, int idx_hab,
     // Habilidade de alvo individual.
     if (!h->alvo_em_area)
     {
+        int registrar_acao =
+            usuario->time == TIME_ALIADO &&
+            b->acoes_desfazer != NULL;
+
+        int hp_usuario_anterior = usuario->atributos.hp;
+        int vivo_usuario_anterior = usuario->vivo;
+        int defendendo_usuario_anterior = usuario->defendendo;
+
+        int hp_alvo_anterior = alvo->atributos.hp;
+        int mp_alvo_anterior = alvo->atributos.mp;
+        int vivo_alvo_anterior = alvo->vivo;
+        int defendendo_alvo_anterior = alvo->defendendo;
+
+        Efeito *efeitos_anteriores = NULL;
+        int copia_ok = 1;
+
+        if (registrar_acao)
+        {
+            copia_ok = copiar_efeitos(
+                alvo->efeitos.topo,
+                &efeitos_anteriores);
+        }
+
+        unsigned long efeito_id_criado = 0;
+
         int resultado = executar_habilidade_alvo(
-            b, usuario, h, alvo, critico);
+            b, usuario, h, alvo, critico, &efeito_id_criado);
+
+        if (registrar_acao && copia_ok)
+        {
+            RegistroAcaoDesfazer registro = {0};
+
+            registro.tipo = ACAO_DESFAZER_HABILIDADE;
+            registro.usuario = usuario;
+
+            registro.quantidade_alvos = (usuario == alvo) ? 1 : 2;
+
+            registro.alvos[0].combatente = usuario;
+            registro.alvos[0].variacao_hp =
+                usuario->atributos.hp - hp_usuario_anterior;
+            registro.alvos[0].variacao_mp =
+                usuario->atributos.mp - mp_usuario_anterior;
+            registro.alvos[0].hp_anterior = hp_usuario_anterior;
+            registro.alvos[0].mp_anterior = mp_usuario_anterior;
+            registro.alvos[0].vivo_anterior = vivo_usuario_anterior;
+            registro.alvos[0].defendendo_anterior =
+                defendendo_usuario_anterior;
+
+            if (usuario == alvo)
+            {
+                registro.alvos[0].morreu_pela_acao =
+                    vivo_usuario_anterior && !combatente_esta_vivo(usuario);
+                registro.alvos[0].efeito_id_criado = efeito_id_criado;
+                registro.alvos[0].efeitos_anteriores = efeitos_anteriores;
+            }
+            else
+            {
+                registro.alvos[1].combatente = alvo;
+                registro.alvos[1].variacao_hp =
+                    alvo->atributos.hp - hp_alvo_anterior;
+                registro.alvos[1].variacao_mp = 0;
+                registro.alvos[1].hp_anterior = hp_alvo_anterior;
+                registro.alvos[1].mp_anterior = mp_alvo_anterior;
+                registro.alvos[1].vivo_anterior = vivo_alvo_anterior;
+                registro.alvos[1].defendendo_anterior =
+                    defendendo_alvo_anterior;
+                registro.alvos[1].morreu_pela_acao =
+                    vivo_alvo_anterior && !combatente_esta_vivo(alvo);
+                registro.alvos[1].efeito_id_criado = efeito_id_criado;
+                registro.alvos[1].efeitos_anteriores = efeitos_anteriores;
+            }
+
+            desfazer_acoes_registrar(
+                b->acoes_desfazer,
+                &registro);
+        }
+
+        liberar_copia_efeitos(efeitos_anteriores);
 
         int tipo_registro;
 
@@ -463,7 +679,7 @@ int batalha_usar_habilidade(Batalha *b, Combatente *usuario, int idx_hab,
                 continue;
 
             int resultado = executar_habilidade_alvo(
-                b, usuario, h, c, critico);
+                b, usuario, h, c, critico, NULL);
 
             total += resultado;
 
@@ -488,7 +704,7 @@ int batalha_usar_habilidade(Batalha *b, Combatente *usuario, int idx_hab,
                 continue;
 
             int resultado = executar_habilidade_alvo(
-                b, usuario, h, c, critico);
+                b, usuario, h, c, critico, NULL);
 
             total += resultado;
 

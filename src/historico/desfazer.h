@@ -7,7 +7,7 @@
 */
 
 // Estado completo de uma batalha. 
-typedef struct EstadoBatalha {
+typedef struct EstadoBatalha{
     Batalha batalha;
     Equipe aliados;
     ListaInventario inventario;
@@ -75,5 +75,73 @@ int desfazer_vazio(PilhaDesfazer *pilha);
 
 /* Liberacao de memoria */
 void desfazer_liberar(PilhaDesfazer *pilha);
+
+
+/* Tipos de ações que podem ser desfeitas */
+typedef enum {
+    ACAO_DESFAZER_ATAQUE,
+    ACAO_DESFAZER_DEFESA,
+    ACAO_DESFAZER_HABILIDADE,
+    ACAO_DESFAZER_ITEM
+} TipoAcaoDesfazer;
+
+
+/* Alteracoes causadas pela acao em um combatente */
+typedef struct {
+    Combatente *combatente;
+
+    int variacao_hp;
+    int variacao_mp;
+
+    int hp_anterior;
+    int mp_anterior;
+    int vivo_anterior;
+    int defendendo_anterior;
+
+    int morreu_pela_acao;
+    unsigned long efeito_id_criado;
+
+    Efeito *efeitos_anteriores;
+} AlteracaoAlvoDesfazer;
+
+/* Registro de uma acao realizada por um aliado */
+typedef struct {
+    TipoAcaoDesfazer tipo;
+    Combatente *usuario;
+
+    AlteracaoAlvoDesfazer alvos[MAX_EQUIPE + MAX_INIMIGOS];
+    int quantidade_alvos;
+
+    Item item_consumido;
+    int consumiu_item;
+} RegistroAcaoDesfazer;
+
+
+/* Nó da pilha de ações */
+typedef struct NoAcaoDesfazer {
+    RegistroAcaoDesfazer registro;
+    struct NoAcaoDesfazer *prox;
+} NoAcaoDesfazer;
+
+/* Pilha de ações que podem ser desfeitas */
+typedef struct PilhaAcoesDesfazer {
+    NoAcaoDesfazer *topo;
+    int quantidade;
+    int usos;
+} PilhaAcoesDesfazer;
+
+/* Controle da pilha de ações */
+void desfazer_acoes_inicializar(PilhaAcoesDesfazer *pilha);
+
+int desfazer_acoes_registrar(
+    PilhaAcoesDesfazer *pilha,
+    const RegistroAcaoDesfazer *registro
+);
+
+int desfazer_acoes_pode_usar(const PilhaAcoesDesfazer *pilha);
+
+int desfazer_acoes_aplicar(PilhaAcoesDesfazer *pilha, Batalha *batalha);
+
+void desfazer_acoes_liberar(PilhaAcoesDesfazer *pilha);
 
 #endif
