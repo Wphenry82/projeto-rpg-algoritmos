@@ -12,7 +12,8 @@ Base `5c9e1dbbacf59bb6d70b8291713eb40974aba819` da `main`. Desenvolvimento em `c
 - [x] Testar estruturas, classes, equipamento, combate e as quatro transições de fase.
 - [x] Desfazer ações aliadas por alterações e marcar os registros correspondentes.
 - [ ] Navegar pelo histórico e replay na interface.
-- [ ] Persistir o estado da equipe e do inventário entre batalhas.
+- [x] Persistir equipe, inventário, recompensas, campanha e histórico em save v2.
+- [x] Implementar avanço, retrocesso, pausa e reinício do motor de replay.
 - [ ] Construir e executar a interface Raylib.
 - [ ] Validar a campanha, atualizar o README, capturar telas e preparar a entrega.
 
@@ -20,4 +21,8 @@ A compilação forçada dos 16 módulos passou com as flags rigorosas. O menu re
 
 O teste do motor executou 15 casos e todos passaram. Os casos de desfazer incluem ação inimiga posterior, mana, poção, posturas, ressurreição, área e dano de um efeito expirado. A integração de quatro fases usou dano elevado para testar as transições de forma previsível. A campanha com atributos normais será verificada com a interface.
 
-A sessão está em `src/campanha/jogo.*`. O motor ganhou esquiva, progressão de nível, dois pontos por vitória, provisões iniciais e descanso após vitória. Isso mantém as quatro composições originais e dá recursos para jogar a campanha inteira. A próxima etapa publica save completo e replay navegável, seguidos da interface Raylib.
+A sessão está em `src/campanha/jogo.*`. O motor ganhou esquiva, progressão de nível, dois pontos por vitória, provisões iniciais e descanso após vitória. Isso mantém as quatro composições originais e dá recursos para jogar a campanha inteira.
+
+O save v2 grava com checksum e troca atômica de arquivo. O carregamento só aplica os dados depois da leitura e validação completas. O formato antigo continua disponível pela API original, mas sua falta de equipe impede continuar uma sessão pelo novo menu. O replay usa a lista de eventos em ambas as direções e não altera o estado ativo.
+
+18 testes aprovados, incluindo replay, round trip de save, substituição e arquivos ausentes, legados, truncados ou corrompidos. Esta etapa altera `savegame/sessao.*`, `historico/replay.*`, testes e Makefile. A próxima etapa substitui o ponto de entrada do terminal pela interface Raylib.

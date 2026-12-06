@@ -20,7 +20,8 @@ SRC = src/main.c \
       src/historico/replay.c \
       src/inimigos/inimigo.c \
       src/personagens/personagens.c \
-      src/savegame/save.c
+      src/savegame/save.c \
+      src/savegame/sessao.c
 
 OBJ = $(SRC:.c=.o)
 

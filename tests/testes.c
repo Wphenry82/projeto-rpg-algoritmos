@@ -1,7 +1,9 @@
 #include "campanha/jogo.h"
 #include "historico/desfazer.h"
+#include "historico/replay.h"
 #include "inimigos/inimigo.h"
 #include "savegame/save.h"
+#include "savegame/sessao.h"
 
 #include <limits.h>
 #include <stdio.h>
@@ -305,6 +307,101 @@ static int campanha_integrada(void)
     return 1;
 }
 
+static int replay_navegacao(void)
+{
+    LogBatalha log, segundo;
+    log_inicializar(&log);
+    log_inicializar(&segundo);
+    CONFERE(log_registrar(&log, 1, LOG_ATAQUE, "Gael", "Goblin", "Flecha", 12, 0));
+    CONFERE(log_registrar(&segundo, 2, LOG_ATAQUE, "Chefe", "Gael", "Ataque", 5, 0));
+    CONFERE(log_registrar_desfazer(&segundo, 3, "Gael", 1));
+    log_anexar(&log, &segundo);
+    CONFERE(log.quantidade == 3 && log.fim->referencia == 2 && segundo.inicio == NULL);
+    Replay replay;
+    CONFERE(!replay_iniciar(&replay, &segundo));
+    CONFERE(replay_iniciar(&replay, &log));
+    CONFERE(replay_proximo(&replay) == log.inicio && replay.reproduzindo);
+    replay_alternar_pausa(&replay);
+    CONFERE(!replay.reproduzindo && replay_proximo(&replay) == log.inicio->prox);
+    CONFERE(replay_proximo(&replay) == log.fim && replay_finalizado(&replay));
+    CONFERE(replay_anterior(&replay) == log.fim->anterior && !replay_finalizado(&replay));
+    replay_reiniciar(&replay);
+    CONFERE(replay_atual(&replay) == NULL && replay_proximo(&replay) == log.inicio);
+    CONFERE(log.quantidade == 3 && log.fim->referencia == 2);
+    replay_finalizar(&replay);
+    log_liberar(&log);
+    return 1;
+}
+
+static int salvar_recuperar_sessao(void)
+{
+    const char *caminho = "build/teste-sessao.dat";
+    Jogo j, lido;
+    CONFERE(formar(&j));
+    jogo_inicializar(&lido);
+    CONFERE(campanha_registrar_derrota(&j.campanha) == CAMPANHA_TENTAR_NOVAMENTE);
+    CONFERE(campanha_registrar_vitoria(&j.campanha) == CAMPANHA_AVANCOU);
+    for (int i = 0; i < j.equipe.quantidade; ++i)
+        j.equipe.membros[i].nivel = 2;
+    j.equipe.pontos_atributo = 2;
+    Combatente *c = &j.equipe.membros[0];
+    c->atributos.hp -= 16;
+    c->atributos.mp -= 10;
+    CONFERE(jogo_desbloquear(&j, 0, 2));
+    CONFERE(jogo_distribuir_ponto(&j, 0, ATRIB_ATAQUE));
+    Item i;
+    CONFERE(recompensas_criar_item(RECOMPENSA_LENDARIA, &i));
+    CONFERE(lista_inserir(&j.inventario, &i) && jogo_equipar(&j, 0, i.nome));
+    CONFERE(log_registrar(&j.historico, 1, LOG_RECOMPENSA, NULL, NULL, i.nome, 1, 0));
+    j.tem_recompensa = 1;
+    j.recompensa = i;
+    j.resultado = CAMPANHA_AVANCOU;
+    CONFERE(save_sessao_gravar(&j, caminho) == SAVE_SUCESSO);
+    c->atributos.hp--;
+    CONFERE(save_sessao_gravar(&j, caminho) == SAVE_SUCESSO);
+    CONFERE(save_sessao_carregar(&lido, caminho) == SAVE_SUCESSO);
+    Combatente *d = &lido.equipe.membros[0];
+    CONFERE(lido.campanha.vitorias == 1 && lido.campanha.derrotas == 1);
+    CONFERE(lido.campanha.fases.fase_atual == FASE_2 && lido.campanha.tentativas_restantes == 2);
+    CONFERE(d->nivel == 2 && d->atributos.hp == c->atributos.hp && d->atributos.mp == c->atributos.mp);
+    CONFERE(d->tem_arma && d->habilidades[2].desbloqueada && combatente_ataque(d) == combatente_ataque(c));
+    CONFERE(lido.inventario.inicio->item.quantidade == 3 && lido.equipe.pontos_atributo == 1);
+    CONFERE(lido.historico.quantidade == 1 && lido.tem_recompensa && strcmp(lido.recompensa.nome, i.nome) == 0);
+    CONFERE(jogo_iniciar_batalha(&lido) && save_sessao_gravar(&lido, caminho) == SAVE_ERRO_PARAMETRO);
+    jogo_liberar(&j);
+    jogo_liberar(&lido);
+    remove(caminho);
+    return 1;
+}
+
+static int salvar_arquivos_invalidos(void)
+{
+    const char *caminho = "build/teste-invalido.dat";
+    Jogo j;
+    CONFERE(formar(&j));
+    remove(caminho);
+    CONFERE(save_sessao_carregar(&j, caminho) == SAVE_ERRO_ABERTURA);
+    CONFERE(save_salvar(&j.campanha, caminho) == SAVE_SUCESSO);
+    CONFERE(save_sessao_carregar(&j, caminho) == SAVE_ERRO_VERSAO);
+    FILE *f = fopen(caminho, "wb");
+    CONFERE(f != NULL && fputs("RPGS", f) >= 0 && fclose(f) == 0);
+    CONFERE(save_sessao_carregar(&j, caminho) == SAVE_ERRO_LEITURA);
+    f = fopen(caminho, "wb");
+    CONFERE(f != NULL && fputs("XXXX", f) >= 0 && fclose(f) == 0);
+    CONFERE(save_sessao_carregar(&j, caminho) == SAVE_ERRO_FORMATO);
+    CONFERE(save_sessao_gravar(&j, caminho) == SAVE_SUCESSO);
+    f = fopen(caminho, "r+b");
+    CONFERE(f != NULL && fseek(f, -1, SEEK_END) == 0);
+    int byte = fgetc(f);
+    CONFERE(byte != EOF && fseek(f, -1, SEEK_END) == 0 && fputc(byte ^ 1, f) != EOF && fclose(f) == 0);
+    CONFERE(save_sessao_carregar(&j, caminho) == SAVE_ERRO_FORMATO);
+    CONFERE(j.equipe.quantidade == 5 && j.inventario.inicio->item.quantidade == 3);
+    CONFERE(j.campanha.vitorias == 0 && j.campanha.tentativas_restantes == 3);
+    jogo_liberar(&j);
+    remove(caminho);
+    return 1;
+}
+
 int main(void)
 {
     const struct { const char *nome; int (*rodar)(void); } casos[] = {
@@ -322,7 +419,10 @@ int main(void)
         {"Desfazer efeito expirado", desfazer_efeito_expirado},
         {"Desfazer itens, posturas e limite", desfazer_item_e_limite},
         {"Atordoamento de um turno", atordoamento_um_turno},
-        {"Quatro fases pela sessão de jogo", campanha_integrada}
+        {"Quatro fases pela sessão de jogo", campanha_integrada},
+        {"Histórico e navegação do replay", replay_navegacao},
+        {"Save e load da sessão e substituição", salvar_recuperar_sessao},
+        {"Save ausente, legado, truncado e corrompido", salvar_arquivos_invalidos}
     };
     int passou = 0;
     int total = (int)(sizeof(casos) / sizeof(casos[0]));
