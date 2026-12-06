@@ -16,7 +16,10 @@ Base `5c9e1dbbacf59bb6d70b8291713eb40974aba819` da `main`. Desenvolvimento em `c
 - [x] Implementar avanço, retrocesso, pausa e reinício do motor de replay.
 - [x] Construir e executar a interface Raylib.
 - [x] Jogar as quatro fases com atributos normais pelo fluxo da interface e verificar o caminho de derrota.
-- [ ] Validar a campanha, atualizar o README, capturar telas e preparar a entrega.
+- [x] Atualizar README, arquitetura, testes e instruções de entrega.
+- [x] Incluir sete capturas reais do jogo.
+- [x] Preparar a árvore limpa para compactação.
+- [ ] Abrir o PR da implementação para a `main` do grupo. O conector respondeu 403; a comparação está acessível pelo GitHub.
 
 A compilação forçada dos 16 módulos passou com as flags rigorosas. O menu responde ao fim de arquivo. Esta etapa altera `combatente`, `personagens`, `batalha`, `lista`, `pilha`, `main.c` e o Makefile.
 
@@ -28,4 +31,6 @@ O save v2 grava com checksum e troca atômica de arquivo. O carregamento só apl
 
 18 testes aprovados, incluindo replay, round trip de save, substituição e arquivos ausentes, legados, truncados ou corrompidos. Essa etapa alterou `savegame/sessao.*`, `historico/replay.*`, testes e Makefile.
 
-`src/interface/` agora executa a janela Raylib e chama a sessão de campanha. O teste gráfico abre a janela, aciona os comandos da interface, conclui as quatro fases sem mudar os atributos fora das regras e percorre uma derrota. O AddressSanitizer de MSVC executou os 18 testes do motor sem diagnósticos. Falta incluir as capturas revisadas, completar os documentos de entrega e compactar a árvore final.
+`src/interface/` executa a janela Raylib e chama a sessão de campanha. O teste gráfico abre a janela, aciona seus comandos, conclui as quatro fases com atributos normais e percorre uma derrota. O AddressSanitizer de MSVC executou os 18 testes do motor sem diagnósticos.
+
+As capturas estão em `screenshots/`. Consulte `docs/TESTES.md` para reproduzir a validação e `docs/ENTREGA.md` para montar o pacote a partir da branch. O PR #7 contém a auditoria inicial. A revisão da implementação pode começar pela [comparação com a main do grupo](https://github.com/gcoimbra28/projeto-rpg-algoritmos/compare/main...Wphenry82:projeto-rpg-algoritmos:codex/finalizacao-rpg?expand=1).
