@@ -10,6 +10,7 @@ SRC = src/main.c \
       src/campanha/fases.c \
       src/campanha/recompensas.c \
       src/classesPerson/classes.c \
+      src/combatente/combatente.c \
       src/estruturas/fila.c \
       src/estruturas/lista.c \
       src/estruturas/pilha.c \

@@ -1148,6 +1148,8 @@ int main(void)
 
         if (scanf("%d", &opcao) != 1)
         {
+            if (feof(stdin))
+                break;
             printf("\nEntrada invalida!\n");
 
             limpar_entrada();

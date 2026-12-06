@@ -219,7 +219,7 @@ Combatente *batalha_proximo_turno(Batalha *b)
 
 void batalha_finalizar_turno(Batalha *b, Combatente *atual)
 {
-    if (b == NULL)
+    if (b == NULL || atual == NULL)
         return;
 
     log_registrar(
@@ -746,7 +746,8 @@ int batalha_usar_item(Batalha *b, Combatente *usuario, const char *nome_item)
 
     if (efeito > 0)
     {
-        lista_consumir(b->inventario, nome_item);
+        Item consumido = *item;
+        lista_consumir(b->inventario, consumido.nome);
 
         log_registrar(
             &b->historico,
@@ -754,7 +755,7 @@ int batalha_usar_item(Batalha *b, Combatente *usuario, const char *nome_item)
             LOG_USO_ITEM,
             usuario->nome,
             usuario->nome,
-            nome_item,
+            consumido.nome,
             efeito,
             0);
 
