@@ -11,10 +11,11 @@ Base `5c9e1dbbacf59bb6d70b8291713eb40974aba819` da `main`. Desenvolvimento em `c
 - [x] Centralizar campanha, geração de inimigos, rotação de turno e progressão na sessão de jogo.
 - [x] Testar estruturas, classes, equipamento, combate e as quatro transições de fase.
 - [x] Desfazer ações aliadas por alterações e marcar os registros correspondentes.
-- [ ] Navegar pelo histórico e replay na interface.
+- [x] Navegar pelo histórico e replay na interface.
 - [x] Persistir equipe, inventário, recompensas, campanha e histórico em save v2.
 - [x] Implementar avanço, retrocesso, pausa e reinício do motor de replay.
-- [ ] Construir e executar a interface Raylib.
+- [x] Construir e executar a interface Raylib.
+- [x] Jogar as quatro fases com atributos normais pelo fluxo da interface e verificar o caminho de derrota.
 - [ ] Validar a campanha, atualizar o README, capturar telas e preparar a entrega.
 
 A compilação forçada dos 16 módulos passou com as flags rigorosas. O menu responde ao fim de arquivo. Esta etapa altera `combatente`, `personagens`, `batalha`, `lista`, `pilha`, `main.c` e o Makefile.
@@ -25,4 +26,6 @@ A sessão está em `src/campanha/jogo.*`. O motor ganhou esquiva, progressão de
 
 O save v2 grava com checksum e troca atômica de arquivo. O carregamento só aplica os dados depois da leitura e validação completas. O formato antigo continua disponível pela API original, mas sua falta de equipe impede continuar uma sessão pelo novo menu. O replay usa a lista de eventos em ambas as direções e não altera o estado ativo.
 
-18 testes aprovados, incluindo replay, round trip de save, substituição e arquivos ausentes, legados, truncados ou corrompidos. Esta etapa altera `savegame/sessao.*`, `historico/replay.*`, testes e Makefile. A próxima etapa substitui o ponto de entrada do terminal pela interface Raylib.
+18 testes aprovados, incluindo replay, round trip de save, substituição e arquivos ausentes, legados, truncados ou corrompidos. Essa etapa alterou `savegame/sessao.*`, `historico/replay.*`, testes e Makefile.
+
+`src/interface/` agora executa a janela Raylib e chama a sessão de campanha. O teste gráfico abre a janela, aciona os comandos da interface, conclui as quatro fases sem mudar os atributos fora das regras e percorre uma derrota. O AddressSanitizer de MSVC executou os 18 testes do motor sem diagnósticos. Falta incluir as capturas revisadas, completar os documentos de entrega e compactar a árvore final.
