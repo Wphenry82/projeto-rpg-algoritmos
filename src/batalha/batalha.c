@@ -50,6 +50,18 @@ void batalha_iniciar(Batalha *b, Equipe *aliados,
     b->estado = BATALHA_EM_ANDAMENTO;
     fila_inicializar(&b->ordem_turnos);
 
+    log_inicializar(&b->historico);
+
+    log_registrar(
+        &b->historico,
+        1,
+        LOG_INICIO_BATALHA,
+        NULL,
+        NULL,
+        "Batalha iniciada",
+        0,
+        0);
+
     for (int i = 0; i < aliados->quantidade; i++)
     {
         Combatente *a = &aliados->membros[i];
@@ -78,11 +90,14 @@ void batalha_encerrar(Batalha *b)
         return;
 
     fila_liberar(&b->ordem_turnos);
+
     for (int i = 0; i < b->qtd_inimigos; i++)
     {
         combatente_liberar(&b->inimigos[i]);
     }
     b->qtd_inimigos = 0;
+    
+    log_liberar(&b->historico);
 }
 
 SituacaoBatalha batalha_verificar_estado(Batalha *b)
@@ -132,10 +147,21 @@ void batalha_finalizar_turno(Batalha *b, Combatente *atual)
     if (b == NULL)
         return;
 
+    log_registrar(
+        &b->historico,
+        b->turno_atual,
+        LOG_OUTRO,
+        atual->nome,
+        NULL,
+        "Turno do personagem finalizado",
+        0,
+        0);
+
     if (combatente_esta_vivo(atual))
     {
         fila_enfileirar(&b->ordem_turnos, atual);
     }
+
     b->turno_atual++;
     batalha_verificar_estado(b);
 }
@@ -180,7 +206,6 @@ int batalha_esta_atordoado(Combatente *c)
         return 0;
     return pilha_efeito_mais_forte(&c->efeitos, ATORDOAMENTO) != NULL;
 }
-
 
 void batalha_processar_efeitos(
     Combatente *c,
@@ -232,7 +257,6 @@ void batalha_processar_efeitos(
         *cura_recebida = cura;
 }
 
-
 int batalha_atacar(Batalha *b, Combatente *atacante, Combatente *alvo, int *critico)
 {
     if (b == NULL || !combatente_esta_vivo(atacante) || !combatente_esta_vivo(alvo))
@@ -252,7 +276,19 @@ int batalha_atacar(Batalha *b, Combatente *atacante, Combatente *alvo, int *crit
     if (critico != NULL)
         *critico = eh_crit;
 
-    return aplicar_dano_bruto(b, alvo, dano);
+    int dano_aplicado = aplicar_dano_bruto(b, alvo, dano);
+
+    log_registrar(
+        &b->historico,
+        b->turno_atual,
+        LOG_ATAQUE,
+        atacante->nome,
+        alvo->nome,
+        "Ataque realizado",
+        dano_aplicado,
+        0);
+
+    return dano_aplicado;
 }
 
 void batalha_defender(Combatente *c)
@@ -359,10 +395,60 @@ int batalha_usar_habilidade(Batalha *b, Combatente *usuario, int idx_hab,
 
     // Habilidade de alvo individual.
     if (!h->alvo_em_area)
-        return executar_habilidade_alvo(b, usuario, h, alvo, critico);
+    {
+        int resultado = executar_habilidade_alvo(
+            b, usuario, h, alvo, critico);
+
+        int tipo_registro;
+
+        switch (h->tipo)
+        {
+        case HAB_DANO_FISICO:
+        case HAB_DANO_MAGICO:
+            tipo_registro = LOG_ATAQUE;
+            break;
+
+        case HAB_CURA:
+            tipo_registro = LOG_CURA;
+            break;
+
+        default:
+            tipo_registro = LOG_EFEITO_APLICADO;
+            break;
+        }
+
+        log_registrar(
+            &b->historico,
+            b->turno_atual,
+            tipo_registro,
+            usuario->nome,
+            alvo->nome,
+            h->nome,
+            resultado,
+            0);
+
+        return resultado;
+    }
 
     // Habilidade em área.
     int total = 0;
+    int tipo_registro;
+
+    switch (h->tipo)
+    {
+    case HAB_DANO_FISICO:
+    case HAB_DANO_MAGICO:
+        tipo_registro = LOG_ATAQUE;
+        break;
+
+    case HAB_CURA:
+        tipo_registro = LOG_CURA;
+        break;
+
+    default:
+        tipo_registro = LOG_EFEITO_APLICADO;
+        break;
+    }
 
     if (time_alvo == TIME_ALIADO)
     {
@@ -370,18 +456,51 @@ int batalha_usar_habilidade(Batalha *b, Combatente *usuario, int idx_hab,
         {
             Combatente *c = &b->aliados->membros[i];
 
+            if (!combatente_esta_vivo(c))
+                continue;
+
             if (c == usuario && !h->pode_autousar)
                 continue;
 
-            total += executar_habilidade_alvo(b, usuario, h, c, critico);
+            int resultado = executar_habilidade_alvo(
+                b, usuario, h, c, critico);
+
+            total += resultado;
+
+            log_registrar(
+                &b->historico,
+                b->turno_atual,
+                tipo_registro,
+                usuario->nome,
+                c->nome,
+                h->nome,
+                resultado,
+                0);
         }
     }
     else
     {
         for (int i = 0; i < b->qtd_inimigos; i++)
         {
-            total += executar_habilidade_alvo(
-                b, usuario, h, &b->inimigos[i], critico);
+            Combatente *c = &b->inimigos[i];
+
+            if (!combatente_esta_vivo(c))
+                continue;
+
+            int resultado = executar_habilidade_alvo(
+                b, usuario, h, c, critico);
+
+            total += resultado;
+
+            log_registrar(
+                &b->historico,
+                b->turno_atual,
+                tipo_registro,
+                usuario->nome,
+                c->nome,
+                h->nome,
+                resultado,
+                0);
         }
     }
 
@@ -412,6 +531,17 @@ int batalha_usar_item(Batalha *b, Combatente *usuario, const char *nome_item)
     if (efeito > 0)
     {
         lista_consumir(b->inventario, nome_item);
+
+        log_registrar(
+            &b->historico,
+            b->turno_atual,
+            LOG_USO_ITEM,
+            usuario->nome,
+            usuario->nome,
+            nome_item,
+            efeito,
+            0);
+
         return 1;
     }
     return 0;

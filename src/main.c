@@ -9,6 +9,7 @@
 #include "historico/desfazer.h"
 #include "inimigos/inimigo.h"
 #include "campanha/recompensas.h"
+#include "historico/replay.h"
 
 static void limpar_entrada(void)
 {
@@ -17,6 +18,53 @@ static void limpar_entrada(void)
     while ((caractere = getchar()) != '\n' && caractere != EOF)
     {
     }
+}
+
+static void oferecer_replay_batalha(Batalha *batalha)
+{
+    int opcao;
+
+    printf("\nDeseja visualizar o replay da batalha?\n");
+    printf("1 - Sim\n");
+    printf("2 - Nao\n");
+    printf("Escolha: ");
+
+    if (scanf("%d", &opcao) != 1)
+    {
+        printf("Entrada invalida!\n");
+        limpar_entrada();
+        return;
+    }
+
+    if (opcao != 1)
+        return;
+
+    Replay replay;
+
+    replay_inicializar(&replay);
+
+    if (!replay_iniciar(&replay, &batalha->historico))
+    {
+        printf("\nNao foi possivel iniciar o replay!\n");
+        return;
+    }
+
+    limpar_entrada();
+
+    while (!replay_finalizado(&replay))
+    {
+        replay_exibir_proximo(&replay);
+
+        if (!replay_finalizado(&replay))
+        {
+            printf("\nPressione ENTER para continuar...");
+            getchar();
+        }
+    }
+
+    printf("\nReplay concluido!\n");
+
+    replay_finalizar(&replay);
 }
 
 void selecionar_equipe(Equipe *equipe)
@@ -975,6 +1023,44 @@ void executar_turnos_batalha(Batalha *batalha)
             &dano_veneno,
             &dano_queimadura,
             &cura);
+        if (dano_veneno > 0)
+        {
+            log_registrar(
+                &batalha->historico,
+                batalha->turno_atual,
+                LOG_DANO,
+                "Veneno",
+                atual->nome,
+                "Dano causado por veneno",
+                dano_veneno,
+                0);
+        }
+
+        if (dano_queimadura > 0)
+        {
+            log_registrar(
+                &batalha->historico,
+                batalha->turno_atual,
+                LOG_DANO,
+                "Queimadura",
+                atual->nome,
+                "Dano causado por queimadura",
+                dano_queimadura,
+                0);
+        }
+
+        if (cura > 0)
+        {
+            log_registrar(
+                &batalha->historico,
+                batalha->turno_atual,
+                LOG_CURA,
+                "Regeneracao",
+                atual->nome,
+                "Vida recuperada por regeneracao",
+                cura,
+                0);
+        }
 
         if (dano_veneno > 0)
         {
@@ -1177,6 +1263,17 @@ int main(void)
                 }
             }
 
+            log_registrar(
+                &batalha.historico,
+                batalha.turno_atual,
+                LOG_FIM_BATALHA,
+                NULL,
+                NULL,
+                "Batalha encerrada",
+                0,
+                0);
+
+            oferecer_replay_batalha(&batalha);
             batalha_encerrar(&batalha);
 
             break;

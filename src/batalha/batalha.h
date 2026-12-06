@@ -5,6 +5,7 @@
 #include "../estruturas/fila.h"
 #include "../estruturas/lista.h"
 #include "../personagens/personagens.h"
+#include "../historico/log.h"
 
 
 typedef enum
@@ -23,6 +24,8 @@ typedef struct
     Fila ordem_turnos;
     int turno_atual;
     SituacaoBatalha estado;
+
+    LogBatalha historico;
 } Batalha;
 
 /* Controle da batalha */
